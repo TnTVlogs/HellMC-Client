@@ -1,4 +1,4 @@
-import type { ComponentChildren, JSX } from 'preact'
+import type { ComponentChildren, CSSProperties, HTMLAttributes } from 'preact'
 import type { LucideIcon } from 'lucide-preact'
 import { useEffect, useState } from 'preact/hooks'
 import { gradientClass, initialOf } from '../identity'
@@ -34,7 +34,7 @@ export function ServerIcon({ name, seed, url, class: cls }: { name: string; seed
 
 export type ChipTone = 'accent' | 'ok' | 'warn' | 'info' | undefined
 
-export function Chip({ tone, icon: Icon, children, ...rest }: { tone?: ChipTone; icon?: LucideIcon; children: ComponentChildren } & JSX.HTMLAttributes<HTMLSpanElement>) {
+export function Chip({ tone, icon: Icon, children, ...rest }: { tone?: ChipTone; icon?: LucideIcon; children: ComponentChildren } & HTMLAttributes<HTMLSpanElement>) {
   return (
     <span class={`chip${tone ? ` ${tone}` : ''}`} {...rest}>
       {Icon != null && <Icon size={14} />}
@@ -59,7 +59,7 @@ export function RingProgress({ value, size = 36 }: { value: number; size?: numbe
   const v = Math.max(0, Math.min(100, value))
   return (
     <div class="ring-progress" role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}
-      style={{ '--p': v, '--sz': `${size}px` } as JSX.CSSProperties}>
+      style={{ '--p': v, '--sz': `${size}px` } as CSSProperties}>
       <span>{Math.round(v)}</span>
     </div>
   )

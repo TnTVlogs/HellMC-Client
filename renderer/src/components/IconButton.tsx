@@ -1,7 +1,7 @@
-import type { JSX } from 'preact'
+import type { ButtonHTMLAttributes } from 'preact'
 import { Tooltip, type TooltipPlacement } from './Tooltip'
 
-export interface IconButtonProps extends Omit<JSX.ButtonHTMLAttributes<HTMLButtonElement>, 'size' | 'label'> {
+export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'size' | 'label'> {
   /** Etiqueta accessible (`aria-label`) i text del tooltip (el contingut és només una icona). */
   label: string
   current?: boolean

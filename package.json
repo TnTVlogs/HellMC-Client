@@ -26,52 +26,66 @@
     "test": "vitest run --config renderer/vite.config.mts && node test/modgroups.test.js && node test/serversdat.test.js && node test/configmanager.test.js && node test/applog.test.js && node test/security.test.js && node test/preload-constants.test.js && node test/offline-uuid.test.js && node test/datasharing.test.js && node test/telemetry.test.js && node test/errorReports.test.js && node test/skins.test.js && node test/wardrobe.test.js && node test/runtime.test.js && node test/relayauth.test.js && node test/sessionrenew.test.js && node test/mainmodules.test.js && node test/socialclient.test.js && node test/friendavatars.test.js && node test/catalogsync.test.js && node test/pngutil.test.js && node test/receiver-spawner.test.js && node test/downloadeta.test.js"
   },
   "engines": {
-    "node": "22.x.x"
+    "node": ">=24"
   },
   "dependencies": {
-    "@preact/signals": "^2.11.2",
+    "@preact/signals": "^2.12.0",
     "adm-zip": "^0.6.1",
     "discord-rpc-patch": "^4.0.1",
-    "dompurify": "^3.4.16",
-    "electron-updater": "^6.7.3",
+    "dompurify": "^3.5.1",
+    "electron-updater": "^6.8.11",
     "fs-extra": "^11.3.3",
     "hellmc-core": "github:TnTVlogs/HellMC-Core#v3.0.0-hellmc.2",
     "hellmc-distribution-types": "github:TnTVlogs/HellMC-Distribution-Types#v1.0.0",
-    "lucide-preact": "^1.51.0",
-    "marked": "^18.0.14",
+    "lucide-preact": "^1.94.0",
+    "marked": "^18.4.2",
     "mcstatus-util": "^5.4.6",
-    "preact": "^10.24.3",
+    "preact": "^11.3.0",
     "rss-parser": "^3.13.0",
-    "semver": "^7.7.3",
+    "semver": "^7.8.6",
     "skinview3d": "^3.4.2",
-    "three": "^0.156.0"
+    "three": "^0.187.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.14",
-    "@playwright/test": "^1.64.1",
+    "@biomejs/biome": "^2.6.11",
+    "@playwright/test": "^1.66.1",
     "@preact/preset-vite": "^2.10.6",
-    "@testing-library/jest-dom": "^7.0.1",
-    "@testing-library/preact": "^3.2.4",
-    "concurrently": "^10.0.5",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/preact": "^3.2.6",
+    "concurrently": "^10.1.0",
     "cross-env": "^10.1.0",
-    "electron": "^44.4.5",
-    "electron-builder": "^26.4.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "jsdom": "^29.1.1",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.1",
-    "vitest": "^5.0.3",
-    "wait-on": "^9.5.0"
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "wait-on": "^9.5.1"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/TnTVlogs/HellMC-Client.git"
   },
   "overrides": {
-    "hellmc-distribution-types": "$hellmc-distribution-types"
+    "hellmc-distribution-types": "$hellmc-distribution-types",
+    "three": "$three",
+    "electron-updater": {
+      "semver": "$semver"
+    },
+    "app-builder-lib": {
+      "minimatch": "^11.0.19",
+      "semver": "$semver"
+    },
+    "@electron/asar": "^4.3.4",
+    "@electron/universal": "^3.0.6",
+    "node-html-parser": "^9.0.22",
+    "tar": "^8.1.10",
+    "temp": {
+      "rimraf": "^6.1.5"
+    }
   },
   "allowScripts": {
-    "esbuild@0.25.12": true,
     "electron-winstaller@5.4.0": true,
-    "electron@44.4.5": true
+    "electron@45.8.2": true
   }
 }

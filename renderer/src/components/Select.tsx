@@ -1,4 +1,4 @@
-import type { JSX } from 'preact'
+import type { CSSProperties } from 'preact'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { Check, ChevronDown } from 'lucide-preact'
 
@@ -23,7 +23,7 @@ export function Select({ value, options, onChange, id, ariaLabel, disabled, size
   disabled?: boolean
   size?: 'sm'
   class?: string
-  style?: JSX.CSSProperties
+  style?: CSSProperties
   placeholder?: string
 }) {
   const autoId = useId()

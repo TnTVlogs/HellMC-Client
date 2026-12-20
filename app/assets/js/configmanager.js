@@ -51,7 +51,6 @@ exports.getAbsoluteMinRAM = function (ram) {
         return ram.minimum / 1024
     } else {
         // Legacy behavior
-        const mem = os.totalmem()
         return 2
     }
 }
@@ -178,8 +177,42 @@ let config = null
 
 /**
  * Save the current configuration to a file.
+ *
+ * Si tots els tokens ja estan xifrats (cas normal) escriu a l'instant. Si n'hi ha cap de nou, l'escriptura espera que
+ * `safeStorage` el xifri (és asíncron): mai s'escriu en clar i mentrestant al disc hi queda l'última versió bona.
+ * Qui necessiti saber que ja és al disc pot esperar `flush()`.
  */
 exports.save = function () {
+    if (unencryptedSecrets().length === 0) {
+        writeConfig()
+        return
+    }
+    queued++
+    pending = pending
+        .then(async () => {
+            // El config pot haver canviat mentre es xifrava: es repeteix fins que no en queda cap.
+            for (let values = unencryptedSecrets(); values.length > 0; values = unencryptedSecrets()) {
+                for (const value of values) {
+                    ciphertexts.set(value, SECRET_PREFIX + (await storage.encryptStringAsync(value)).toString('base64'))
+                }
+            }
+            writeConfig()
+        })
+        .catch((err) => logger.error('Could not save the configuration', err))
+        .finally(() => { queued-- })
+}
+
+/** @returns {boolean} si hi ha una escriptura esperant el xifratge. */
+exports.hasPendingWrite = function () {
+    return queued > 0
+}
+
+/** Es resol quan totes les escriptures demanades fins ara han acabat. */
+exports.flush = function () {
+    return pending
+}
+
+function writeConfig() {
     // B2: escriptura atòmica (fitxer temporal + rename) perquè un tall a mig escriure no deixi `config.json` truncat,
     // i còpia `.bak` de l'última versió bona per poder recuperar-se.
     const target = getConfigPath()
@@ -199,18 +232,16 @@ exports.save = function () {
 }
 
 // S5: els tokens de Microsoft/Minecraft es desen xifrats amb `safeStorage` (DPAPI a Windows, Keychain a macOS, libsecret a Linux)
-// com a `enc:<base64>`. A memòria sempre són text clar un cop cridat `unlockSecrets()` (en estar l'app a punt). Si el SO no té
-// xifratge disponible (Linux sense *keyring*) es desen en clar, com abans.
+// com a `enc:<base64>`, amb l'API asíncrona (la síncrona desapareix a Electron 46). A memòria sempre són text clar un cop
+// resolt `unlockSecrets()` (en estar l'app a punt). Si el SO no té xifratge disponible es desen en clar, com abans.
 const SECRET_PREFIX = 'enc:'
 
-function secretStorage() {
-    try {
-        const { safeStorage } = electron
-        return safeStorage != null && safeStorage.isEncryptionAvailable() ? safeStorage : null
-    } catch {
-        return null
-    }
-}
+/** `safeStorage` un cop `unlockSecrets()` ha comprovat que funciona; fins llavors (o si no n'hi ha) `null`. */
+let storage = null
+/** Text clar → `enc:…` ja calculat, perquè `writeConfig` pugui ser síncron. */
+const ciphertexts = new Map()
+let pending = Promise.resolve()
+let queued = 0
 
 function forEachSecret(cfg, fn) {
     for (const account of Object.values(cfg?.authenticationDatabase ?? {})) {
@@ -223,35 +254,59 @@ function forEachSecret(cfg, fn) {
     }
 }
 
+const isPlainSecret = (value) => typeof value === 'string' && value !== '' && !value.startsWith(SECRET_PREFIX)
+
+/** Tokens del config que encara no tenen el xifrat calculat. */
+function unencryptedSecrets() {
+    const out = new Set()
+    if (storage == null) return []
+    forEachSecret(config, (holder, key) => {
+        if (isPlainSecret(holder[key]) && !ciphertexts.has(holder[key])) out.add(holder[key])
+    })
+    return [...out]
+}
+
 function withEncryptedSecrets(cfg) {
-    const storage = secretStorage()
     if (storage == null) return cfg
     const out = structuredClone(cfg)
     forEachSecret(out, (holder, key) => {
-        const value = holder[key]
-        if (typeof value === 'string' && value !== '' && !value.startsWith(SECRET_PREFIX)) {
-            holder[key] = SECRET_PREFIX + storage.encryptString(value).toString('base64')
-        }
+        if (isPlainSecret(holder[key])) holder[key] = ciphertexts.get(holder[key])
     })
     return out
 }
 
-/** Desxifra els tokens a memòria. Cridar un cop (quan Electron està a punt). Retorna si hi havia xifratge disponible. */
-exports.unlockSecrets = function () {
-    const storage = secretStorage()
-    if (storage == null || config == null) return false
+/** Desxifra els tokens a memòria. Cridar un cop (quan Electron està a punt). Resol si hi havia xifratge disponible. */
+exports.unlockSecrets = async function () {
+    let safeStorage = null
+    try {
+        safeStorage = electron.safeStorage
+        if (config == null || safeStorage == null || !(await safeStorage.isAsyncEncryptionAvailable())) return false
+    } catch (err) {
+        logger.warn('Secure storage is not available', err)
+        return false
+    }
+    const found = []
     forEachSecret(config, (holder, key) => {
-        const value = holder[key]
-        if (typeof value === 'string' && value.startsWith(SECRET_PREFIX)) {
-            try {
-                holder[key] = storage.decryptString(Buffer.from(value.slice(SECRET_PREFIX.length), 'base64'))
-            } catch {
-                holder[key] = null // altre usuari/màquina: caldrà tornar a iniciar sessió
-            }
-        }
+        if (typeof holder[key] === 'string' && holder[key].startsWith(SECRET_PREFIX)) found.push([holder, key])
     })
+    for (const [holder, key] of found) {
+        const value = holder[key]
+        try {
+            const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(Buffer.from(value.slice(SECRET_PREFIX.length), 'base64'))
+            holder[key] = result
+            // Si la clau ha canviat (rotació) no es reaprofita el xifrat vell: es tornarà a xifrar en desar.
+            if (shouldReEncrypt) ciphertexts.delete(result)
+            else ciphertexts.set(result, value)
+        } catch (err) {
+            // Magatzem bloquejat ara mateix: es conserva el xifrat per a la propera arrencada. Si no (altre usuari/màquina)
+            // caldrà tornar a iniciar sessió.
+            if (!/temporar/i.test(String(err?.message))) holder[key] = null
+        }
+    }
+    storage = safeStorage
     // Migració: un config antic amb tokens en clar es reescriu ja xifrat.
     exports.save()
+    await exports.flush()
     return true
 }
 
@@ -1054,7 +1109,7 @@ exports.getGameWidth = function (def = false) {
  * @param {number} resWidth The new width of the game window.
  */
 exports.setGameWidth = function (resWidth) {
-    config.settings.game.resWidth = Number.parseInt(resWidth)
+    config.settings.game.resWidth = Number.parseInt(resWidth, 10)
 }
 
 /**
@@ -1064,7 +1119,7 @@ exports.setGameWidth = function (resWidth) {
  * @returns {boolean} Whether or not the value is valid.
  */
 exports.validateGameWidth = function (resWidth) {
-    const nVal = Number.parseInt(resWidth)
+    const nVal = Number.parseInt(resWidth, 10)
     return Number.isInteger(nVal) && nVal >= 320 && nVal <= 16384
 }
 
@@ -1084,7 +1139,7 @@ exports.getGameHeight = function (def = false) {
  * @param {number} resHeight The new height of the game window.
  */
 exports.setGameHeight = function (resHeight) {
-    config.settings.game.resHeight = Number.parseInt(resHeight)
+    config.settings.game.resHeight = Number.parseInt(resHeight, 10)
 }
 
 /**
@@ -1094,7 +1149,7 @@ exports.setGameHeight = function (resHeight) {
  * @returns {boolean} Whether or not the value is valid.
  */
 exports.validateGameHeight = function (resHeight) {
-    const nVal = Number.parseInt(resHeight)
+    const nVal = Number.parseInt(resHeight, 10)
     return Number.isInteger(nVal) && nVal >= 320 && nVal <= 16384
 }
 

@@ -6,7 +6,7 @@
 // «unsubscribe» buit, igual que el `stub` de les proves de component (renderer/tests/setup.ts).
 ;(() => {
   const fixtures = {
-    'config.get': { ui: { theme: 'dark', performance: false, uiScale: 100, sidebarCollapsed: false, language: 'en', devMode: false } },
+    'config.get': { ui: { theme: 'dark', performance: 'auto', uiScale: 100, sidebarCollapsed: false, language: 'en', devMode: false } },
     'legal.get': { currentVersion: 1, termsAcceptedVersion: 1, acceptedAt: '2026-01-01T00:00:00Z', telemetryOptIn: false },
     'auth.accounts': { accounts: [{ type: 'offline', uuid: 'e2e-uuid', displayName: 'Steve' }], selectedUuid: 'e2e-uuid' },
     'selection.get': { serverId: null, versionId: null },

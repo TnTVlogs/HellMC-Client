@@ -11,10 +11,12 @@ export default defineConfig({
   build: {
     outDir: '../renderer-dist',
     emptyOutDir: true,
-    // Electron 44 empaqueta Chromium 152 (comprovat amb `process.versions.chrome`); el valor
+    // Electron 45 empaqueta Chromium 156 (comprovat amb `process.versions.chrome`); el valor
     // exacte no és crític (esbuild el fa servir només per decidir quina sintaxi pot deixar tal
     // qual), s'ajustarà si canvia la versió d'Electron.
-    target: 'chrome152'
+    target: 'chrome156',
+    // `three` (visor 3D, càrrega diferida) és un sol tros de ~750 kB que es llegeix del disc, no de la xarxa.
+    chunkSizeWarningLimit: 800
   },
   test: {
     environment: 'jsdom',

@@ -59,7 +59,7 @@ The cosmetics and emotes catalog is a separate public endpoint of the panel; the
 
 ## Development
 
-* [Node.js](https://nodejs.org/) v22
+* [Node.js](https://nodejs.org/) v26 (mínim v24)
 * `npm install`
 * `npm run dev` — Vite + Electron with hot reload for the interface (`renderer/`).
 * `npm start` — builds the interface and runs the app. `npm run dist` builds the installer.

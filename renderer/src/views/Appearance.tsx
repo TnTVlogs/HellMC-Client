@@ -141,16 +141,16 @@ export function Appearance() {
 
               {appearanceLoading.value && <p class="muted">{t('skins.loading')}</p>}
 
-              <div class="skin-grid" role="list">
+              <div class="skin-grid" role="group">
                 {isMicrosoft && currentSkin != null && (
-                  <button type="button" role="listitem" class="skin-card" aria-pressed={sel === CURRENT} onClick={() => setSel(CURRENT)}>
+                  <button type="button" class="skin-card" aria-pressed={sel === CURRENT} onClick={() => setSel(CURRENT)}>
                     {currentSkin.image != null ? <SkinFace image={currentSkin.image} /> : <UserRound size={32} />}
                     <b class="small">{t('skins.currentTitle')}</b>
                     <Chip tone="ok" icon={Check}>{t('skins.inUseMojang')}</Chip>
                   </button>
                 )}
                 {lib.map((s) => (
-                  <button key={s.id} type="button" role="listitem" class="skin-card" aria-pressed={sel === s.id} onClick={() => setSel(s.id)}>
+                  <button key={s.id} type="button" class="skin-card" aria-pressed={sel === s.id} onClick={() => setSel(s.id)}>
                     <SkinFace image={s.image} />
                     <b class="small ellipsis">{s.name}</b>
                     <span class="xs muted">{s.variant === 'slim' ? t('skins.variantSlim') : t('skins.variantClassic')}</span>
@@ -206,14 +206,14 @@ export function Appearance() {
               ) : (
                 <>
                   <h2 class="small">{t('skins.capesTitle')}</h2>
-                  <div class="skin-grid" role="list">
-                    <button type="button" role="listitem" class="skin-card" aria-pressed={previewCape == null} onClick={() => setCapeSel(null)}>
+                  <div class="skin-grid" role="group">
+                    <button type="button" class="skin-card" aria-pressed={previewCape == null} onClick={() => setCapeSel(null)}>
                       <UserRound size={32} />
                       <b class="small">{t('skins.noCape')}</b>
                       {activeCape == null && <Chip tone="ok" icon={Check}>{t('skins.capeActive')}</Chip>}
                     </button>
                     {(prof?.capes ?? []).map((c) => (
-                      <button key={c.id} type="button" role="listitem" class="skin-card" aria-pressed={previewCape?.id === c.id} onClick={() => setCapeSel(c.id)}>
+                      <button key={c.id} type="button" class="skin-card" aria-pressed={previewCape?.id === c.id} onClick={() => setCapeSel(c.id)}>
                         {c.image != null ? <CapeFront image={c.image} /> : <UserRound size={32} />}
                         <b class="small ellipsis">{c.alias !== '' ? c.alias : '—'}</b>
                         {c.active && <Chip tone="ok" icon={Check}>{t('skins.capeActive')}</Chip>}

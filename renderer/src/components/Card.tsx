@@ -1,6 +1,6 @@
-import type { JSX } from 'preact'
+import type { HTMLAttributes } from 'preact'
 
-export interface CardProps extends JSX.HTMLAttributes<HTMLDivElement> {
+export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   /** Amb vora destacada en hover (targetes clicables). */
   interactive?: boolean
   /** Padding estàndard (`.card.pad`). */

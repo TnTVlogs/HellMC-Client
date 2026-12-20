@@ -85,21 +85,33 @@ app.on('web-contents-created', (_event, contents) => {
     })
 })
 
-// S5: desxifra els tokens abans de res més (cap finestra ni handler els necessita abans).
-app.on('ready', () => ConfigManager.unlockSecrets())
-app.on('ready', () => Telemetry.start())
-app.on('ready', () => ErrorReports.start())
-app.on('ready', () => { setTimeout(() => { void CatalogSync.sync() }, 3000) })
-app.on('ready', createWindow)
-app.on('ready', createMenu)
-app.on('ready', cleanStaleNatives)
+// S5: desxifra els tokens abans de res més: cap finestra ni handler s'obre fins que no són llegibles. Si el magatzem de
+// secrets falla, l'app arrenca igualment (caldrà tornar a iniciar sessió).
+const secretsReady = app.whenReady()
+    .then(() => ConfigManager.unlockSecrets())
+    .catch((err) => reportError('main', err, { severe: true, name: 'UnlockSecrets' }))
+void secretsReady.then(() => {
+    Telemetry.start()
+    ErrorReports.start()
+    setTimeout(() => { void CatalogSync.sync() }, 3000)
+    createWindow()
+    createMenu()
+    cleanStaleNatives()
+})
+
+// Un token acabat de rebre s'escriu quan ja s'ha xifrat: no se surt fins que és al disc.
+app.on('will-quit', (event) => {
+    if (!ConfigManager.hasPendingWrite()) return
+    event.preventDefault()
+    void ConfigManager.flush().then(() => app.quit())
+})
 
 // 2.5: comprovació silenciosa a l'arrencada — Discord-style, mai depèn que l'usuari premi
 // «Comprova ara».
 // Repetit cada hora (no en `isDev`, per no martellejar `dev-app-update.yml`/xarxa mentre es
 // desenvolupa) — sense cap temporitzador més curt, coherent amb 06 §10 «cap polling innecessari»
 // a la resta de la Fase 2.
-app.on('ready', () => {
+void secretsReady.then(() => {
     configureAutoUpdater(ConfigManager.getAllowPrerelease())
     autoUpdater.checkForUpdates().catch(() => { /* ja reportat via l'esdeveniment 'error' */ })
     if (!isDev) {
@@ -120,7 +132,7 @@ app.on('window-all-closed', () => {
 app.on('activate', () => {
     // On macOS it's common to re-create a window in the app when the
     // dock icon is clicked and there are no other windows open.
-    if (getWindow() === null) {
-        createWindow()
-    }
+    void secretsReady.then(() => {
+        if (getWindow() === null) createWindow()
+    })
 })

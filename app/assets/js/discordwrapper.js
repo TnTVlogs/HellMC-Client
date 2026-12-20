@@ -73,7 +73,7 @@ exports.initRPC = function (gen, serv, initialDetails = 'In the launcher', initi
             const savedServ = servSettings
             const savedActivity = activity
             client = null
-            try { thisClient.destroy() } catch { /* ja tancat */ }
+            safe(() => thisClient.destroy())
             exports.initRPC(savedGen, savedServ, savedActivity?.details, savedActivity?.state)
         }, 30000)
     })
@@ -128,6 +128,6 @@ exports.shutdownRPC = function () {
     client = null
     activity = null
     // Pot no haver arribat a connectar mai: cap d'aquestes crides ha de poder petar.
-    try { old.clearActivity() } catch { /* sense connexió */ }
-    try { old.destroy() } catch { /* sense connexió */ }
+    safe(() => old.clearActivity())
+    safe(() => old.destroy())
 }

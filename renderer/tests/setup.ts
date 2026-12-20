@@ -28,6 +28,7 @@ function stub(path: string[] = []): unknown {
 }
 
 import '@testing-library/jest-dom/vitest'
+import '../src/utils/pxStyle' // com main.tsx
 import { cleanup } from '@testing-library/preact'
 import { afterEach } from 'vitest'
 

@@ -1,4 +1,4 @@
-import type { ComponentChildren, JSX } from 'preact'
+import type { ComponentChildren, CSSProperties } from 'preact'
 
 /**
  * Esquelet de càrrega (07 §2.4): bloc grisenc que polsa (`.skeleton`, components.css; sense animació amb
@@ -10,7 +10,7 @@ export function Skeleton({ width, height = 14, radius, class: cls, style }: {
   height?: number | string
   radius?: number | string
   class?: string
-  style?: JSX.CSSProperties
+  style?: CSSProperties
 }) {
   return <div class={`skeleton${cls ? ` ${cls}` : ''}`} aria-hidden="true" style={{ width, height, borderRadius: radius, ...style }} />
 }
@@ -28,7 +28,7 @@ export function SkeletonText({ lines = 3, gap = 8 }: { lines?: number; gap?: num
  * Envolta esquelets: `aria-busy` + un `role="status"` amb el text de càrrega per als lectors de pantalla
  * (el text és visible només per a ells).
  */
-export function SkeletonGroup({ label, children, class: cls, style }: { label: string; children: ComponentChildren; class?: string; style?: JSX.CSSProperties }) {
+export function SkeletonGroup({ label, children, class: cls, style }: { label: string; children: ComponentChildren; class?: string; style?: CSSProperties }) {
   return (
     <div class={cls} style={style} aria-busy="true">
       <span class="sr-only" role="status">{label}</span>

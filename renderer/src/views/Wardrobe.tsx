@@ -183,9 +183,9 @@ export function Wardrobe() {
           <div class="appearance-pane">
             <h2 class="small">{t('wardrobe.wheel')}</h2>
             <p class="muted small">{t('wardrobe.wheelHint')}</p>
-            <div class="wd-wheel" role="list">
+            <div class="wd-wheel" role="group">
               {equippedEmotes.value.map((id, index) => (
-                <button key={index} type="button" role="listitem" class="skin-card" aria-pressed={sector === index} onClick={() => setSector(index)}>
+                <button key={index} type="button" class="skin-card" aria-pressed={sector === index} onClick={() => setSector(index)}>
                   <span class="xs muted">{t('wardrobe.sector', { n: index + 1 })}</span>
                   <b class="small ellipsis">{id != null ? byId.get(id)?.name ?? t('wardrobe.emptySector') : t('wardrobe.emptySector')}</b>
                 </button>

@@ -278,7 +278,7 @@ class ProcessBuilder {
             const pts = ver.split('.')
             const min = [14, 23, 3, 2655]
             for (let i = 0; i < pts.length; i++) {
-                const parsed = Number.parseInt(pts[i])
+                const parsed = Number.parseInt(pts[i], 10)
                 if (parsed < min[i]) {
                     return false
                 } else if (parsed > min[i]) {
@@ -390,7 +390,7 @@ class ProcessBuilder {
         let previous = []
         try {
             previous = fs.readJsonSync(this.managedModsFile)
-        } catch (err) {
+        } catch {
             // First launch, or unreadable state: nothing to clean.
         }
         for (const name of Array.isArray(previous) ? previous : []) {
