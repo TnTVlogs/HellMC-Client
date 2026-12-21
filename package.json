@@ -35,7 +35,7 @@
     "dompurify": "^3.5.1",
     "electron-updater": "^6.8.11",
     "fs-extra": "^11.3.3",
-    "hellmc-core": "github:TnTVlogs/HellMC-Core#v3.0.0-hellmc.2",
+    "hellmc-core": "github:TnTVlogs/HellMC-Core#v3.0.0-hellmc.3",
     "hellmc-distribution-types": "github:TnTVlogs/HellMC-Distribution-Types#v1.0.0",
     "lucide-preact": "^1.94.0",
     "marked": "^18.4.2",

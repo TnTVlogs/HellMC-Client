@@ -32,6 +32,9 @@ app.on('second-instance', () => {
 // D14: només es desactiva si l'usuari ho ha triat (Configuració > Launcher) o si la GPU ha petat abans (vegeu `child-process-gone`).
 if (ConfigManager.getUiConfig().hardwareAcceleration === false) {
     app.disableHardwareAcceleration()
+    // Sense GPU, Chromium només dona WebGL per programari (SwiftShader) si s'hi autoritza: sense això el visor 3D
+    // (skins, armari) no pot crear el context i queda en blanc.
+    app.commandLine.appendSwitch('enable-unsafe-swiftshader')
 }
 app.on('child-process-gone', (_event, details) => {
     if (details.type === 'GPU' && ['crashed', 'abnormal-exit', 'launch-failed', 'integrity-failure'].includes(details.reason)) {

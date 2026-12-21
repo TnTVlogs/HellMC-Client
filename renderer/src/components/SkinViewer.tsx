@@ -57,6 +57,15 @@ function applyQuality(s: Shared, mode: PerformanceMode): void {
   s.viewer.pixelRatio = Math.min(window.devicePixelRatio || 1, maxPixelRatio)
 }
 
+/** Un `Event` (error de càrrega d'imatge, `webglcontextcreationerror`) es mostra al log com «[object Event]»: es descriu. */
+function describe(err: unknown): unknown {
+  if (err instanceof Event) {
+    const detail = (err as Event & { statusMessage?: string }).statusMessage
+    return `${err.type}${detail ? `: ${detail}` : ''} (${err.target instanceof Element ? err.target.tagName : 'Event'})`
+  }
+  return err
+}
+
 let shared: Shared | null = null
 let creating: Promise<Shared> | null = null
 
@@ -163,7 +172,7 @@ function ensureShared(): Promise<Shared> {
 
 /** Crea el visor en segon pla (descàrrega del mòdul, WebGL, shaders) abans que l'usuari obri la vista. */
 export function preloadSkinViewer(): void {
-  void ensureShared().catch((err) => { console.warn('SkinViewer: precàrrega fallida (es reintentarà en muntar la vista)', err) })
+  void ensureShared().catch((err) => { console.warn('SkinViewer: precàrrega fallida (es reintentarà en muntar la vista)', describe(err)) })
 }
 
 export interface SkinViewerProps {
@@ -251,7 +260,7 @@ export function SkinViewer({ skin, variant, cape, walking, loading = false, cosm
     else {
       const start = () => ensureShared().then(attach, (err) => {
         failures += 1
-        console.error('SkinViewer: no s’ha pogut crear el visor 3D', err)
+        console.error('SkinViewer: no s’ha pogut crear el visor 3D', describe(err))
         if (cancelled) return
         if (failures >= MAX_FAILURES) setFailed(true)
         else timer = window.setTimeout(() => setAttempt((n) => n + 1), backoff(failures))
