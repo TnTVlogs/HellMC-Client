@@ -48,6 +48,9 @@ ipcMain.handle('hellmc:launch-start', async (event, target) => {
     launchingTargets.set(key, launchState)
     let releaseRepairLock = null
     try {
+        // El compte (renovar tokens) no depèn de la distribució: es valida mentre aquesta es refresca i, després, mentre es verifica.
+        const authPromise = AuthManager.validateSelectedStatus()
+        authPromise.catch(() => { /* es tracta quan s'espera més avall; si el flux acaba abans, no és cap excepció no gestionada */ })
         send({ phase: 'refreshing-distribution', percent: 0 })
         const distro = await step(DistroAPI.refreshDistributionOrFallback())
         const selectedVersion = distro.getVersionById(target.versionId)
@@ -68,27 +71,65 @@ ipcMain.handle('hellmc:launch-start', async (event, target) => {
 
         devLog(`launch-start target=${JSON.stringify(target)} server=${server?.id ?? null}`)
 
-        send({ phase: 'validating-account', percent: 0 })
-        const authStatus = await step(AuthManager.validateSelectedStatus())
-        if (authStatus === 'invalid') {
-            send({ phase: 'error', percent: 0, error: { code: 'AUTH_INVALID', message: 'Account session is no longer valid. Sign in again.' } })
-            return
-        }
-
+        // Verificació, compte i Java es fan alhora (cap no depèn dels altres); el que vingui després (descàrrega, joc) espera els tres.
         ConfigManager.ensureJavaConfig(selectedVersion.rawVersion.id, selectedVersion.effectiveJavaOptions, selectedVersion.rawVersion.javaOptions?.ram)
-        let storedJavaExecutable = null
-        try {
-            storedJavaExecutable = await step(resolveJavaExecutable(selectedVersion, (phase, percent) => {
-                if (launchState.cancelled || phase === 'ready') return
-                send({ phase: phase === 'fetching-jdk' ? 'preparing-java' : phase, percent })
-            }))
-        } catch (javaErr) {
+        // Tres tasques alhora; la primera que falla atura les altres (`Promise.all` rebutja, el `catch` de baix destrueix el receptor):
+        //   · fitxers: pany + verificar + descarregar (el receptor mor si es cancel·la, i aquesta promesa rebutja sola)
+        //   · compte: el resultat 'invalid' és un error més
+        //   · Java: resoldre (o baixar el JDK)
+        // Un error de compte o de Java es marca amb `launchError` perquè el `catch` general sàpiga quin codi mostrar.
+        const tagged = (code, err) => Object.assign(err instanceof Error ? err : new Error(String(err)), { launchError: { code, message: err?.message || String(err) } })
+        let filesDone = false
+        const javaTask = resolveJavaExecutable(selectedVersion, (phase, percent) => {
+            // Mentre es verifica/descarrega, la barra és dels fitxers: el progrés de Java (baixada d'un JDK) es mostra quan aquests acaben.
+            if (launchState.cancelled || phase === 'ready' || !filesDone) return
+            send({ phase: phase === 'fetching-jdk' ? 'preparing-java' : phase, percent })
+        }).catch((javaErr) => {
             if (launchState.cancelled) throw javaErr
             devLog('auto-java failed: ' + javaErr?.message)
             const isNetwork = /ENOTFOUND|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|fetch failed|network/i.test(String(javaErr?.code ?? '') + ' ' + String(javaErr?.message ?? ''))
-            send({ phase: 'error', percent: 0, error: { code: isNetwork ? 'NEEDS_NETWORK' : 'JAVA_SETUP_FAILED', message: javaErr?.message || String(javaErr) } })
-            return
-        }
+            throw tagged(isNetwork ? 'NEEDS_NETWORK' : 'JAVA_SETUP_FAILED', javaErr)
+        })
+        const accountTask = authPromise.then((status) => {
+            if (status === 'invalid') throw tagged('AUTH_INVALID', new Error('Account session is no longer valid. Sign in again.'))
+        })
+        const filesTask = (async () => {
+            // B5: una sola reparació alhora (comparteixen `common/`). Si es cancel·la mentre s'espera, el pany es retorna sol.
+            const release = await acquireRepairLock()
+            if (launchState.cancelled) { release(); throw new Error('LAUNCH_CANCELLED') }
+            releaseRepairLock = release
+
+            send({ phase: 'verifying-files', percent: 0 })
+            const repair = new FullRepair(
+                ConfigManager.getCommonDirectory(),
+                ConfigManager.getInstanceDirectory(),
+                ConfigManager.getLauncherDirectory(),
+                selectedVersion.rawVersion.id,
+                DistroAPI.isDevMode(),
+                SIGNING_KEYS
+            )
+            launchState.repair = repair
+            repair.spawnReceiver()
+            await repair.verifyFiles((percent) => { if (!launchState.cancelled) send({ phase: 'verifying-files', percent }) })
+
+            send({ phase: 'downloading', percent: 0 })
+            // ETA (07 §2.2): el receptor només dóna percentatges sencers, així que s'estima el temps restant amb la velocitat en %/s.
+            const downloadEta = createEtaEstimator()
+            downloadEta.sample(0)
+            await repair.download((percent) => {
+                if (launchState.cancelled) return
+                const etaSeconds = downloadEta.sample(percent)
+                send(etaSeconds != null ? { phase: 'downloading', percent, etaSeconds } : { phase: 'downloading', percent })
+            })
+            repair.destroyReceiver()
+            launchState.repair = null
+            releaseRepairLock(); releaseRepairLock = null
+            filesDone = true
+        })()
+        // Si una altra tasca falla primer, aquesta acabarà rebutjant (receptor destruït): no ha de sortir com a excepció no gestionada.
+        for (const task of [javaTask, accountTask, filesTask]) task.catch(() => { /* ja tractat pel `Promise.all` */ })
+        const [storedJavaExecutable] = await step(Promise.all([javaTask, accountTask, filesTask]).then(([java]) => [java]))
+
         if (!storedJavaExecutable) {
             send({ phase: 'error', percent: 0, error: { code: 'JAVA_NOT_CONFIGURED', message: 'No Java executable configured for this version yet.' } })
             return
@@ -102,63 +143,25 @@ ipcMain.handle('hellmc:launch-start', async (event, target) => {
             ConfigManager.setJavaExecutable(selectedVersion.rawVersion.id, javaExecutable)
         }
         devLog(`javaExecutable=${javaExecutable}`)
-        // Mateix bug de fons que `ensureJavaConfig` (reportat per l'usuari, `Cannot read properties
-        // of null (reading 'mods')`): `getModConfiguration` torna `null` fins que alguna cosa en
-        // crea una entrada — a l'app antiga ho fa `syncModConfigurations` (uibinder.js) cada cop que
-        // refresca la distribució, un pas que aquest flux no replica (Mods, pestanya no portada,
-        // 2.3 §8). Un mapa buit és semànticament correcte per una versió mai personalitzada: cap
-        // mod opcional té cap sobreescriptura, tots fan servir l'estat per defecte de la distribució.
+        // `getModConfiguration` torna `null` fins que alguna cosa en crea una entrada (`Cannot read properties of null
+        // (reading 'mods')`). Un mapa buit és correcte per una versió mai personalitzada: tots els mods opcionals
+        // fan servir l'estat per defecte de la distribució.
         if (ConfigManager.getModConfiguration(selectedVersion.rawVersion.id) == null) {
             ConfigManager.setModConfiguration(selectedVersion.rawVersion.id, { id: selectedVersion.rawVersion.id, mods: {} })
         }
         ConfigManager.save()
 
-        // B5: una sola reparació alhora (comparteixen `common/`). Si es cancel·la mentre s'espera, el pany es retorna sol.
-        const lockPromise = acquireRepairLock().then((release) => {
-            if (launchState.cancelled) { release(); return null }
-            releaseRepairLock = release
-            return release
-        })
-        await step(lockPromise)
-
-        send({ phase: 'verifying-files', percent: 0 })
-        const repair = new FullRepair(
-            ConfigManager.getCommonDirectory(),
-            ConfigManager.getInstanceDirectory(),
-            ConfigManager.getLauncherDirectory(),
-            selectedVersion.rawVersion.id,
-            DistroAPI.isDevMode(),
-            SIGNING_KEYS
-        )
-        launchState.repair = repair
-        repair.spawnReceiver()
-        await step(repair.verifyFiles((percent) => { if (!launchState.cancelled) send({ phase: 'verifying-files', percent }) }))
-
-        send({ phase: 'downloading', percent: 0 })
-        // ETA (07 §2.2): el receptor només dóna percentatges sencers, així que s'estima el temps restant amb la velocitat en %/s.
-        const downloadEta = createEtaEstimator()
-        downloadEta.sample(0)
-        await step(repair.download((percent) => {
-            if (launchState.cancelled) return
-            const etaSeconds = downloadEta.sample(percent)
-            send(etaSeconds != null ? { phase: 'downloading', percent, etaSeconds } : { phase: 'downloading', percent })
-        }))
-        repair.destroyReceiver()
-        launchState.repair = null
-        if (releaseRepairLock != null) { releaseRepairLock(); releaseRepairLock = null }
-
         throwIfCancelled()
         send({ phase: 'launching', percent: 100 })
         const mojangProcessor = new MojangIndexProcessor(ConfigManager.getCommonDirectory(), selectedVersion.rawVersion.minecraftVersion)
         const distroProcessor = new DistributionIndexProcessor(ConfigManager.getCommonDirectory(), distro, selectedVersion.rawVersion.id)
-        const modLoaderData = await step(distroProcessor.loadModLoaderVersionJson(selectedVersion))
-        const versionData = await step(mojangProcessor.getVersionJson())
-
-        // D26 (06 §8.2): mateix punt on l'app antiga sincronitza `mods/` — `ProcessBuilder.build()`
-        // (§93 avall) fa `fs.ensureDirSync(gameDir)` ell mateix, però cal `gameDir` ja creat *abans*
-        // per poder-hi enllaçar els elements compartits, per això es garanteix aquí també (idempotent).
+        // El relay (xarxa, fins a 8 s) només necessita la carpeta de la partida: s'engega ja i s'espera just abans d'arrencar el joc.
         const gameDir = getVersionInstanceDir(selectedVersion.rawVersion.id)
         fs.mkdirSync(gameDir, { recursive: true })
+        const relayPromise = prepareRelay(gameDir)
+        const [modLoaderData, versionData] = await step(Promise.all([distroProcessor.loadModLoaderVersionJson(selectedVersion), mojangProcessor.getVersionJson()]))
+
+        // D26 (06 §8.2): mateix punt on l'app antiga sincronitza `mods/`; `gameDir` ja és creat (idempotent amb `ProcessBuilder.build()`).
         await DataSharing.applyDataSharing(gameDir, selectedVersion.rawVersion, selectedVersion.rawVersion.id)
 
         // El servidor al qual es juga s'afegeix a la llista de «Multijugador» (`servers.dat`) si encara no hi és. Si la
@@ -168,7 +171,7 @@ ipcMain.handle('hellmc:launch-start', async (event, target) => {
         devLog(`servers.dat: ${serversDatResult.status}${serversDatResult.reason ? ` (${serversDatResult.reason})` : ''}`)
 
         writePresenceConfig(gameDir, distro.rawDistribution, server, selectedVersion.rawVersion)
-        await step(prepareRelay(gameDir))
+        await step(relayPromise)
         void CatalogSync.sync()                       // el joc llegeix la caché de l'Armari: posa-la al dia sense endarrerir el llançament
 
         // Només hi pot haver els jars del runtime que la distribució declara (el runtime carrega tots els de la carpeta de mòduls).
@@ -243,6 +246,11 @@ ipcMain.handle('hellmc:launch-start', async (event, target) => {
             devLog('launch-start cancel·lat per l usuari')
             return
         }
+        if (err?.launchError != null) {
+            devLog(`launch-start aturat: ${err.launchError.code}: ${err.launchError.message}`)
+            send({ phase: 'error', percent: 0, error: err.launchError })
+            return
+        }
         devLog(`launch-start failed: ${err?.stack || err}`)
         // 07 §11: sense connexió i versió no instal·lada → diàleg «Cal connexió» (no un error genèric).
         const networkCodes = ['ENOTFOUND', 'EAI_AGAIN', 'ETIMEDOUT', 'ECONNREFUSED', 'ECONNRESET', 'ENETUNREACH', 'EHOSTUNREACH']
@@ -253,6 +261,8 @@ ipcMain.handle('hellmc:launch-start', async (event, target) => {
         if (!isNetwork) reportError('game', err, { severe: true, name: hashCode ?? 'LaunchFailed' })
         send({ phase: 'error', percent: 0, error: { code: hashCode ?? (isNetwork ? 'NEEDS_NETWORK' : 'LAUNCH_FAILED'), message: err?.message || String(err) } })
     } finally {
+        // Sortides anticipades (compte no vàlid, Java no disponible…) amb el receptor ja arrencat: no es deixa en marxa.
+        if (launchState.repair) { launchState.repair.destroyReceiver(); launchState.repair = null }
         if (releaseRepairLock != null) { releaseRepairLock(); releaseRepairLock = null }
         // Només si la clau encara és d'aquest llançament: després d'un cancel·lar, l'usuari pot haver-ne començat un de nou.
         if (launchingTargets.get(key) === launchState) launchingTargets.delete(key)

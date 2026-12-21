@@ -71,7 +71,8 @@ ipcMain.handle('hellmc:versions-status', async (_event, versionId) => {
 // Reutilitzat tant per `install` com per `verify`: `FullRepair` ja és el "verifica i arregla el que
 // calgui" (07 §4.3, «Verificar/Reparar: reutilitza el flux de reparació actual») — `hellmc-core` no
 // distingeix un mode "només comprovar" d'un "comprovar i baixar".
-async function performRepair(versionId, onProgress) {
+// `fullVerify`: el botó «Verificar» calcula el hash de tots els fitxers (la memòria d'assets ja verificats no s'hi fa servir).
+async function performRepair(versionId, onProgress, fullVerify = false) {
     const distro = await DistroAPI.getDistribution()
     const selectedVersion = distro.getVersionById(versionId)
     if (selectedVersion == null) {
@@ -88,7 +89,7 @@ async function performRepair(versionId, onProgress) {
     repair.spawnReceiver()
     try {
         onProgress({ percent: 0, message: 'verifying-files' })
-        await repair.verifyFiles((percent) => onProgress({ percent, message: 'verifying-files' }))
+        await repair.verifyFiles((percent) => onProgress({ percent, message: 'verifying-files' }), fullVerify)
         onProgress({ percent: 0, message: 'downloading' })
         await repair.download((percent) => onProgress({ percent, message: 'downloading' }))
     } finally {
@@ -107,7 +108,7 @@ async function runRepairOp(kind, event, versionId) {
     const endOp = beginVersionOp(versionId, kind)
     const releaseLock = await acquireRepairLock()
     try {
-        await performRepair(versionId, makeVersionsProgressSender(event, versionId))
+        await performRepair(versionId, makeVersionsProgressSender(event, versionId), kind === 'verify')
     } finally {
         releaseLock()
         endOp()

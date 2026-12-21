@@ -2,6 +2,7 @@ const AdmZip = require('adm-zip')
 const child_process = require('child_process')
 const crypto = require('crypto')
 const fs = require('fs-extra')
+const { quarantineForeignMods } = require('./modsguard')
 const { LoggerUtil } = require('hellmc-core')
 const { getMojangOS, isLibraryCompatible, mcVersionAtLeast } = require('hellmc-core/common')
 const { Type } = require('hellmc-distribution-types')
@@ -90,6 +91,8 @@ class ProcessBuilder {
                 args = args.concat(this.constructModList(modObj.fMods))
             }
         }
+
+        this.quarantineForeignMods()
 
         // S5: mai el token d'accés ni l'UUID als registres.
         logger.info('Launch Arguments:', args.map((arg, i) => (args[i - 1] === '--accessToken' || args[i - 1] === '--uuid' ? '[REDACTED]' : arg)))
@@ -414,6 +417,36 @@ class ProcessBuilder {
 
         fs.writeJsonSync(this.managedModsFile, placed)
         logger.info(`Placed ${placed.length} mods in ${this.modsDir}.`)
+    }
+
+    /**
+     * Mods afegits a mà: el joc carrega tot el que hi ha a `mods/` (i `coremods/`), així que el que no és de la distribució
+     * es mou a `mods-quarantine/` abans d'arrencar. Permesos: els fitxers de la distribució que cauen en aquestes carpetes
+     * i els que el launcher hi acaba de posar (`syncModsFolder`).
+     */
+    quarantineForeignMods() {
+        try {
+            const allowed = []
+            const collect = (modules) => {
+                for (const mod of modules) {
+                    allowed.push(mod.getPath())
+                    if (mod.hasSubModules()) collect(mod.subModules)
+                }
+            }
+            collect(this.version.modules)
+            // Els que `syncModsFolder` acaba d'enllaçar des de la carpeta comuna de mods.
+            try {
+                for (const name of fs.readJsonSync(this.managedModsFile)) allowed.push(path.join(this.modsDir, path.basename(String(name))))
+            } catch { /* cap mod gestionat en aquest mode */ }
+            const moved = quarantineForeignMods({
+                dirs: [this.modsDir, path.join(this.gameDir, 'coremods')],
+                quarantineRoot: path.join(this.gameDir, 'mods-quarantine'),
+                allowed
+            })
+            if (moved.length > 0) logger.warn(`Moved ${moved.length} foreign mod file(s) to mods-quarantine:`, moved.map((p) => path.basename(p)))
+        } catch (err) {
+            logger.error('Could not check the mods folder for foreign mods.', err)
+        }
     }
 
     // `host`, `host:port` or `[ipv6]:port` -> [host, port] (port undefined if not given).

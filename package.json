@@ -23,7 +23,7 @@
     "dist:linux": "npm run dist -- -l",
     "lint": "biome lint .",
     "test:e2e": "npm run build:renderer && playwright test",
-    "test": "vitest run --config renderer/vite.config.mts && node test/modgroups.test.js && node test/serversdat.test.js && node test/configmanager.test.js && node test/applog.test.js && node test/security.test.js && node test/preload-constants.test.js && node test/offline-uuid.test.js && node test/datasharing.test.js && node test/telemetry.test.js && node test/errorReports.test.js && node test/skins.test.js && node test/wardrobe.test.js && node test/runtime.test.js && node test/relayauth.test.js && node test/sessionrenew.test.js && node test/mainmodules.test.js && node test/socialclient.test.js && node test/friendavatars.test.js && node test/catalogsync.test.js && node test/pngutil.test.js && node test/receiver-spawner.test.js && node test/downloadeta.test.js"
+    "test": "vitest run --config renderer/vite.config.mts && node test/modgroups.test.js && node test/serversdat.test.js && node test/configmanager.test.js && node test/applog.test.js && node test/security.test.js && node test/preload-constants.test.js && node test/offline-uuid.test.js && node test/datasharing.test.js && node test/telemetry.test.js && node test/errorReports.test.js && node test/skins.test.js && node test/wardrobe.test.js && node test/runtime.test.js && node test/relayauth.test.js && node test/sessionrenew.test.js && node test/mainmodules.test.js && node test/socialclient.test.js && node test/friendavatars.test.js && node test/catalogsync.test.js && node test/pngutil.test.js && node test/receiver-spawner.test.js && node test/downloadeta.test.js && node test/modsguard.test.js"
   },
   "engines": {
     "node": ">=24"
@@ -35,7 +35,7 @@
     "dompurify": "^3.5.1",
     "electron-updater": "^6.8.11",
     "fs-extra": "^11.3.3",
-    "hellmc-core": "github:TnTVlogs/HellMC-Core#v3.0.0-hellmc.3",
+    "hellmc-core": "github:TnTVlogs/HellMC-Core#v3.0.0-hellmc.4",
     "hellmc-distribution-types": "github:TnTVlogs/HellMC-Distribution-Types#v1.0.0",
     "lucide-preact": "^1.94.0",
     "marked": "^18.4.2",
