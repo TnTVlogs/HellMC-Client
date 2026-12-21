@@ -4,6 +4,7 @@ import { Button } from './Button'
 import { perfMode, type PerformanceMode } from '../stores/ui'
 import steveSkin from '../assets/steve.png'
 import { applyEmote, buildCosmetic, frameCamera } from '../utils/bbthree'
+import { disposeViewer } from '../utils/disposeViewer'
 import type { SkinVariant } from '../api'
 import type { CosmeticSpec, EmoteSpec } from '../utils/bbmodel'
 import type { BuiltCosmetic, PlayerRig } from '../utils/bbthree'
@@ -84,7 +85,7 @@ function retire(s: Shared): void {
   if (shared !== s) return
   shared = null
   failures = Date.now() - s.createdAt > HEALTHY_MS ? 1 : failures + 1
-  try { s.viewer.dispose() } catch { /* el context ja no hi és */ }
+  disposeViewer(s.viewer)
   s.canvas.remove()
   notifySubscribers()
 }

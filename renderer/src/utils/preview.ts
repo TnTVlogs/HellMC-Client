@@ -1,6 +1,7 @@
 import type * as THREE from 'three'
 import type { CosmeticSpec } from './bbmodel'
 import { buildCosmetic, frameCamera } from './bbthree'
+import { disposeViewer } from './disposeViewer'
 
 // Previsualitzacions quietes dels cosmètics (les targetes de l'Armari i el menú del joc): un render fet una sola vegada amb el
 // mateix visor 3D, sobre un maniquí neutre perquè no depengui de la skin de ningú, i desat com a PNG (`<id>.preview.png`).
@@ -86,7 +87,7 @@ export async function createPreviewer(): Promise<Previewer> {
     },
     dispose() {
       disposed = true
-      viewer.dispose()
+      disposeViewer(viewer)
     }
   }
 }
