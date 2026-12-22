@@ -1,3 +1,10 @@
 * text=auto
 
 renderer/** text eol=lf
+
+# Binaris dins de renderer/**: sense això `text eol=lf` els normalitza com a text i els corromp en fer commit
+# (steve.png perdia el 0x0D de la capçalera PNG -> el visor 3D no podia carregar Steve a les builds de release).
+*.png binary
+*.woff2 binary
+*.ico binary
+*.icns binary
