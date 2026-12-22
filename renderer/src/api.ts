@@ -307,7 +307,8 @@ export interface HellMCApi {
   skins: {
     library(): Promise<{ skins: LibrarySkin[]; selection: Record<string, string> }>
     /** `null` si el compte actiu no és Microsoft. */
-    profile(): Promise<MojangProfile | null>
+    /** `force`: torna a demanar-ho a Mojang (botó «Actualitza»); `cache`: el perfil desat sense xarxa si n'hi ha (Armari). */
+    profile(mode?: 'force' | 'cache'): Promise<MojangProfile | null>
     /** Skin que representa un compte (PNG com a data URL; per al cap de l'avatar), o `null` si no se'n troba cap. */
     avatar(uuid: string): Promise<string | null>
     /** Obre el selector de fitxers del sistema; `null` si es cancel·la. */

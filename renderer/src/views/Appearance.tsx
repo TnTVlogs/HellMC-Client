@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { Check, FileUp, Info, Pencil, Plus, Trash2, UserRound } from 'lucide-preact'
+import { Check, FileUp, Info, Pencil, Plus, RefreshCw, Trash2, UserRound } from 'lucide-preact'
 import { t } from '../i18n'
 import type { LibrarySkin, SkinVariant } from '../api'
 import { Button } from '../components/Button'
@@ -101,6 +101,9 @@ export function Appearance() {
     <>
       <div class="page-head">
         <div class="grow"><h1>{t('nav.appearance')}</h1><p>{t('skins.subtitle')}</p></div>
+        {isMicrosoft && (
+          <Button size="sm" disabled={busy || appearanceLoading.value} onClick={() => void loadAppearance(accountUuid, true)}><RefreshCw size={14} aria-hidden="true" /> {t('skins.refresh')}</Button>
+        )}
       </div>
 
       {account != null && !isMicrosoft && <Banner tone="info" icon={Info}>{t('skins.offlineNotice')}</Banner>}

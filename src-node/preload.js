@@ -119,7 +119,7 @@ const hellmcApi = {
     },
     skins: {
         library: () => ipcRenderer.invoke('hellmc:skins-library'),
-        profile: () => ipcRenderer.invoke('hellmc:skins-profile'),
+        profile: (mode) => ipcRenderer.invoke('hellmc:skins-profile', mode === 'force' || mode === 'cache' ? mode : undefined),
         avatar: (uuid) => ipcRenderer.invoke('hellmc:skins-avatar', uuid),
         addFile: () => ipcRenderer.invoke('hellmc:skins-add-file'),
         importByName: (name) => ipcRenderer.invoke('hellmc:skins-import-name', name),

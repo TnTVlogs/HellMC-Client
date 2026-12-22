@@ -662,6 +662,7 @@ const ca: Messages = {
     sourceAccount: 'El meu compte',
     viewerError: 'La vista prèvia 3D no s’ha pogut iniciar en aquest ordinador.',
     cachedNotice: 'No es pot contactar amb Mojang: es mostra l’última skin desada.',
+    refresh: 'Actualitza des de Mojang',
     viewerReload: 'Recarrega el visor',
     errors: {
       NO_TOKEN: 'La teva sessió de Microsoft ha caducat. Torna a iniciar sessió a Configuració › Compte.',

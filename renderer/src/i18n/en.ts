@@ -663,6 +663,7 @@ export interface Messages {
     viewerError: string
     cachedNotice: string
     viewerReload: string
+    refresh: string
     errors: {
       NO_TOKEN: string
       NOT_FOUND: string
@@ -1346,6 +1347,7 @@ const en: Messages = {
     sourceAccount: 'My account',
     viewerError: 'The 3D preview could not start on this computer.',
     cachedNotice: 'Mojang can’t be reached: showing the last saved skin.',
+    refresh: 'Refresh from Mojang',
     viewerReload: 'Reload viewer',
     errors: {
       NO_TOKEN: 'Your Microsoft session has expired. Sign in again from Settings › Account.',

@@ -64,7 +64,7 @@ export function Wardrobe() {
         const lib = await hellmc.skins.library()
         const picked = accountUuid != null ? lib.skins.find((s) => s.id === lib.selection[accountUuid]) : undefined
         if (picked != null) { show({ image: picked.image, variant: picked.variant }); return }
-        const profile = selectedAccount.value?.type === 'microsoft' ? await hellmc.skins.profile() : null
+        const profile = selectedAccount.value?.type === 'microsoft' ? await hellmc.skins.profile('cache') : null
         const active = profile?.skins.find((s) => s.active)
         show(active != null ? { image: active.image, variant: active.variant } : { image: null, variant: 'classic' })
       } catch {

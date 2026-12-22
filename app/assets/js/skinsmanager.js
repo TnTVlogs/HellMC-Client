@@ -167,12 +167,27 @@ function create({ fetchFn, getToken, libraryDir }) {
      * Perfil del compte actiu: skin i capes (amb les que té i quina és activa). Si Mojang no es pot contactar
      * i n'hi ha un de desat per a `accountUuid`, es retorna aquest amb `stale: true`.
      */
-    async function getProfile(accountUuid) {
+    const PROFILE_TTL_MS = 10 * 60 * 1000
+    const profileMemo = new Map()
+
+    async function getProfile(accountUuid, { force = false, cacheOnly = false } = {}) {
         const key = normUuid(accountUuid)
+        // Mojang limita les peticions: el perfil fresc es reaprofita (entrar i sortir de les vistes no el torna a demanar).
+        // Només es salta amb `force` (botó «Actualitza») o després d'una modificació (skin, capa).
+        const hit = key != null && !force ? profileMemo.get(key) : undefined
+        if (hit != null && Date.now() - hit.at < PROFILE_TTL_MS) return hit.profile
+        // `cacheOnly` (Armari: només necessita la skin per al visor): el perfil desat al disc, sense trucar a Mojang; si no n'hi ha, es demana.
+        if (cacheOnly && !force && key != null) {
+            const saved = readCachedProfile(key)
+            if (saved != null) return saved
+        }
         try {
             const response = await request(`${MC_SERVICES}/minecraft/profile`, { method: 'GET' }, { auth: true })
             const profile = mapProfile(await response.json())
-            if (key != null) cacheWrite(profileFile(key), JSON.stringify(profile))
+            if (key != null) {
+                cacheWrite(profileFile(key), JSON.stringify(profile))
+                profileMemo.set(key, { at: Date.now(), profile })
+            }
             return profile
         } catch (err) {
             if (key != null && err instanceof SkinsError && UNREACHABLE.has(err.code)) {
@@ -190,6 +205,7 @@ function create({ fetchFn, getToken, libraryDir }) {
         form.append('variant', variant)
         form.append('file', new Blob([buffer], { type: 'image/png' }), 'skin.png')
         const response = await request(`${MC_SERVICES}/minecraft/profile/skins`, { method: 'POST', body: form }, { auth: true, timeoutMs: 30000 })
+        profileMemo.clear()
         return mapProfile(await response.json())
     }
 
@@ -197,6 +213,7 @@ function create({ fetchFn, getToken, libraryDir }) {
     async function setActiveCape(capeId) {
         if (capeId == null) {
             const response = await request(`${MC_SERVICES}/minecraft/profile/capes/active`, { method: 'DELETE' }, { auth: true })
+            profileMemo.clear()
             return mapProfile(await response.json())
         }
         if (typeof capeId !== 'string' || !/^[0-9a-fA-F-]{8,64}$/.test(capeId)) throw new SkinsError('INVALID_CAPE')
@@ -205,6 +222,7 @@ function create({ fetchFn, getToken, libraryDir }) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ capeId })
         }, { auth: true })
+        profileMemo.clear()
         return mapProfile(await response.json())
     }
 

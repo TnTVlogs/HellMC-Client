@@ -56,8 +56,14 @@ let loadedFor: string | null = null
  * Carrega biblioteca i perfil. Si el perfil de Mojang falla, la biblioteca local es mostra igualment. Si ja hi ha dades
  * d'aquest compte no es mostra l'indicador de càrrega (es veuen les que hi ha mentre es refresquen).
  */
-export async function loadAppearance(accountUuid: string | null): Promise<void> {
+export async function loadAppearance(accountUuid: string | null, force = false): Promise<void> {
   const warm = accountUuid != null && loadedFor === accountUuid
+  // Entrar i sortir de la vista no ha de tornar a trucar a Mojang (limita les peticions): si ja hi ha el perfil d'aquest compte, només
+  // es rellegeix la biblioteca local. Només el botó «Actualitza» (`force`) torna a demanar-ho.
+  if (warm && !force && profile.value != null) {
+    try { await reloadLibrary() } catch { /* es conserva el que hi ha */ }
+    return
+  }
   if (!warm) {
     library.value = []
     profile.value = null
@@ -68,7 +74,8 @@ export async function loadAppearance(accountUuid: string | null): Promise<void> 
     await reloadLibrary()
     loadedFor = accountUuid
     try {
-      profile.value = await hellmc.skins.profile()
+      profile.value = await hellmc.skins.profile(force ? 'force' : undefined)
+      refreshAvatar()
     } catch (err) {
       if (!warm) profile.value = null
       appearanceError.value = skinsErrorMessage(err)
@@ -77,7 +84,6 @@ export async function loadAppearance(accountUuid: string | null): Promise<void> 
     appearanceError.value = skinsErrorMessage(err)
   } finally {
     appearanceLoading.value = false
-    refreshAvatar()
   }
 }
 
@@ -134,7 +140,7 @@ export async function applySkin(id: string): Promise<void> {
   await run(async () => {
     const { scope } = await hellmc.skins.apply(id)
     await reloadLibrary()
-    if (scope === 'mojang') profile.value = await hellmc.skins.profile()
+    if (scope === 'mojang') profile.value = await hellmc.skins.profile('force')
     appearanceNotice.value = t(scope === 'mojang' ? 'skins.appliedMojang' : 'skins.appliedLocal')
     refreshAvatar()
   })

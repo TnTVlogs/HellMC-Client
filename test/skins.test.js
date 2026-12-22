@@ -143,7 +143,8 @@ async function main() {
         assert.equal(live.stale, undefined)
         await cached.fetchTexture(live.skins[0].url, { accountUuid: uuid })
         blocked = true
-        const offline = await cached.getProfile(uuid)
+        assert.equal((await cached.getProfile(uuid)).stale, undefined, 'dins del TTL es reaprofita sense xarxa (ni «stale»)')
+        const offline = await cached.getProfile(uuid, { force: true })
         assert.equal(offline.stale, true, 'sense Mojang es serveix el perfil desat')
         assert.equal(offline.skins[0].variant, 'slim')
         assert.ok((await cached.fetchTexture(skinUrl)).dataUrl.startsWith('data:image/png'), 'sense Mojang es serveix la textura desada')

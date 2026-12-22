@@ -67,9 +67,9 @@ function libraryWithImages() {
 }
 
 ipcMain.handle('hellmc:skins-library', () => skinsGuard(async () => libraryWithImages()))
-ipcMain.handle('hellmc:skins-profile', () => skinsGuard(async () => {
+ipcMain.handle('hellmc:skins-profile', (_event, mode) => skinsGuard(async () => {
     if (!selectedAccountKind().microsoft) return null
-    return await withTextures(await skins.getProfile(selectedAccountKind().uuid))
+    return await withTextures(await skins.getProfile(selectedAccountKind().uuid, { force: mode === 'force', cacheOnly: mode === 'cache' }))
 }))
 // Skin que representa un compte (per al cap de l'avatar): offline → la seleccionada en local; Microsoft → la real,
 // la darrera vista o una API pública. PNG com a data URL, o null (el renderer mostra Steve).
