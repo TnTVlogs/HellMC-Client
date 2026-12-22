@@ -31,7 +31,6 @@ const ca: Messages = {
     alwaysOn: 'Sempre actius',
     assetsCredits: 'Icones: Lucide (ISC). Tipografia de la interfície: fonts del sistema.',
     availableAt: 'Disponible a',
-    changeServer: 'Canvia de servidor',
     copyAddress: 'Copia l’adreça',
     toastClose: 'Tanca la notificació',
     notifications: 'Notificacions',
@@ -60,12 +59,10 @@ const ca: Messages = {
     mcLoader: 'Minecraft · loader',
     modsHint: 'Desactiva un mod i les dependències que només ell necessita es desactiven també; una dependència queda bloquejada mentre algun mod activat la necessiti. La llista és plana, sense subgrups.',
     noConnection: 'Sense connexió',
-    noServer: 'Sense servidor',
     offlineLabel: 'Fora de línia',
     open: 'Obre',
     optional: 'Opcionals',
     pickVersion: 'Triar versió',
-    playWithoutServer: 'Jugar sense servidor',
     players: 'jugadors',
     ramHint: 'Memòria total del sistema: {total} GB. Es recomana deixar almenys 2 GB lliures.',
     requiredMods: 'Obligatoris',
@@ -75,7 +72,6 @@ const ca: Messages = {
     searchServer: 'Cerca un servidor…',
     searchVersion: 'Cerca una versió…',
     serverNews: 'Notícies del servidor',
-    serversSubtitle: 'Tria a on vols jugar i amb quina versió. També pots jugar sense servidor.',
     size: 'Mida',
     social: 'Xarxes',
     source: 'Font',
@@ -87,7 +83,6 @@ const ca: Messages = {
     versionLabel: 'Versió',
     versionSettings: 'Ajustaments de la versió',
     versionsAvailable: 'Versions disponibles',
-    versionsSubtitle: 'Gestiona el que tens instal·lat. Totes les versions es poden jugar sense servidor.',
     viewAllNews: 'Veure totes les notícies →',
     withUpdate: 'Amb actualització',
     working: 'Treballant…',
@@ -296,7 +291,7 @@ const ca: Messages = {
       available: 'Actualització {version} trobada — baixant en segon pla.',
       downloading: 'Baixant actualització… {percent}%',
       ready: 'Actualització a punt.',
-      readyHint: 'S\'instal·larà sola el proper cop que tanquis el launcher — no cal fer res.',
+      readyHint: "S'instal·la en obrir el client, o ara amb el botó d'actualitzar.",
       error: 'No s\'ha pogut comprovar si hi ha actualitzacions: {message}'
     },
     about: {
@@ -318,10 +313,12 @@ const ca: Messages = {
   home: {
     title: 'Inici',
     loadingDistro: 'Carregant distribució…',
-    noServer: 'Sense servidor',
     noVersionAvailable: 'No hi ha cap versió disponible',
     playingAs: 'Jugant com a {name}',
     play: 'Jugar',
+    playServer: 'Jugar a {name}',
+    playVersion: 'Jugar · {name}',
+    change: 'Canvia',
     cancel: 'Cancel·la',
     offlineAccountWarning: 'Compte offline: només pots entrar a servidors que no requereixin autenticació.',
     authInvalidTitle: 'Torna a iniciar sessió',
@@ -336,7 +333,6 @@ const ca: Messages = {
     more: 'Més opcions',
     menuSettings: 'Ajustaments de la versió',
     menuCopyAddress: 'Copia l’adreça del servidor',
-    menuNoServer: 'Juga sense servidor',
     phase: {
       idle: 'Inactiu',
       starting: 'Iniciant…',
@@ -369,9 +365,38 @@ const ca: Messages = {
       GAME_EXITED: "El joc s'ha tancat inesperadament (codi {code})."
     }
   },
+  launcherGroups: {
+    appearance: 'Aparença',
+    performance: 'Rendiment',
+    behavior: 'Comportament',
+    privacy: 'Privadesa',
+    advanced: 'Avançat'
+  },
+  versionsPage: {
+    standalone: 'Versions individuals',
+    sortNewest: 'Ordena per versió de Minecraft: més noves primer',
+    sortOldest: 'Ordena per versió de Minecraft: més antigues primer'
+  },
+  updater: {
+    updating: 'Actualitzant el client…',
+    installing: 'Instal·lant la versió {version}. El client es reiniciarà sol.',
+    downloading: 'Baixant la versió {version}… {percent}%',
+    skip: 'Ometre',
+    button: 'Actualitza a {version}',
+    buttonDownloading: 'Baixant {percent}%',
+    buttonMac: 'Descarrega {version}',
+    restart: 'Instal·la i reinicia'
+  },
+  picker: {
+    title: 'Tria on jugar',
+    close: 'Tanca',
+    tabServers: 'Servidors',
+    tabVersions: 'Versions',
+    search: 'Cerca…',
+    noResults: 'No s’ha trobat res.',
+    noServers: 'Encara no hi ha servidors.'
+  },
   servers: {
-    playWithoutServer: 'Jugar sense servidor',
-    playWithoutServerDesc: 'Tria una versió i juga en local o a qualsevol servidor.',
     empty: 'Encara no hi ha servidors publicats.',
     versionsCount: '{count} versions',
     offlineCache: 'Estàs fora de línia. Es mostra l’última llista de servidors desada; els jugadors són els darrers coneguts.',
@@ -468,6 +493,7 @@ const ca: Messages = {
   },
   instances: {
     running: '{count} en marxa',
+    playing: 'Jugant a {name}',
     forceClose: 'Força el tancament',
     confirmTitle: 'Vols forçar el tancament d’aquesta instància?',
     confirmMessage: 'Això tancarà {version} immediatament. Es perdrà qualsevol progrés no desat.',

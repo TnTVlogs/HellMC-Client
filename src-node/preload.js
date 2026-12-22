@@ -235,6 +235,8 @@ const hellmcApi = {
     updater: {
         check: () => ipcRenderer.invoke('hellmc:updater-check'),
         install: () => ipcRenderer.invoke('hellmc:updater-install'),
+        getState: () => ipcRenderer.invoke('hellmc:updater-state'),
+        defer: () => ipcRenderer.invoke('hellmc:updater-defer'),
         getPrerelease: () => ipcRenderer.invoke('hellmc:updater-get-prerelease'),
         setPrerelease: (allow) => ipcRenderer.invoke('hellmc:updater-set-prerelease', allow),
         onEvent: (cb) => updaterEventEmitter.subscribe(cb)

@@ -30,7 +30,7 @@ export function SkeletonText({ lines = 3, gap = 8 }: { lines?: number; gap?: num
  */
 export function SkeletonGroup({ label, children, class: cls, style }: { label: string; children: ComponentChildren; class?: string; style?: CSSProperties }) {
   return (
-    <div class={cls} style={style} aria-busy="true">
+    <div class={`sk-group${cls ? ` ${cls}` : ''}`} style={style} aria-busy="true">
       <span class="sr-only" role="status">{label}</span>
       {children}
     </div>

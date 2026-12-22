@@ -16,10 +16,14 @@ import { Terms } from './views/Terms'
 import { legalLoaded, needsTerms } from './stores/legal'
 import { clientOutdated, distro, distroLoading } from './stores/distro'
 import { accounts, accountsLoaded } from './stores/account'
+import { UpdatingScreen } from './components/UpdateUi'
+import { updateAuto, updateStatus } from './stores/updater'
 
 /** 06 §12 pas 1-2: shell (barra de títol + barra lateral, 08 §8) + router (06 §7). Totes les
  * pestanyes de nivell superior ja són reals; Configuració (2.5) encara és parcial (Aparença + Joc). */
 export function App() {
+  // Actualització d'arrencada: pantalla completa fins que s'instal·la (o «Ometre»).
+  if (updateAuto.value && ['available', 'downloading', 'ready'].includes(updateStatus.value)) return <UpdatingScreen />
   // 07 §8 (2.6): flux inicial abans del Shell — càrrega, «Connecta't per començar» (sense
   // distribució ni cache), benvinguda/login (cap compte configurat).
   if (distroLoading.value || !accountsLoaded.value || !legalLoaded.value) return <Loading />
@@ -60,5 +64,6 @@ export function App() {
       view = <Home />
   }
 
-  return <Shell>{view}</Shell>
+  // `key`: en canviar de pantalla es torna a muntar i entra amb una animació curta (fade + pujada).
+  return <Shell><div class="view enter" key={`${route.value.name}:${route.value.params.id ?? ''}`}>{view}</div></Shell>
 }

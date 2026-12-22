@@ -158,7 +158,7 @@ export function Wardrobe() {
         />
 
         {tab === 'cosmetics' && (
-          <div class="appearance-pane">
+          <div class="appearance-pane enter">
             <div class="ap-add">
               <input class="field" type="search" value={query} placeholder={t('wardrobe.search')} aria-label={t('wardrobe.search')} onInput={(e) => setQuery((e.target as HTMLInputElement).value)} />
             </div>
@@ -180,7 +180,7 @@ export function Wardrobe() {
         )}
 
         {tab === 'emotes' && (
-          <div class="appearance-pane">
+          <div class="appearance-pane enter">
             <h2 class="small">{t('wardrobe.wheel')}</h2>
             <p class="muted small">{t('wardrobe.wheelHint')}</p>
             <div class="wd-wheel" role="group">
@@ -202,7 +202,7 @@ export function Wardrobe() {
         )}
 
         {tab === 'settings' && (
-          <div class="appearance-pane">
+          <div class="appearance-pane enter">
             <div class="field-row">
               <label>{t('wardrobe.hideOthers')}</label>
               <Toggle checked={wardrobeSettings.value.hideOthers} disabled={busy} label={t('wardrobe.hideOthers')} onChange={(v) => void updateSettings({ hideOthers: v })} />

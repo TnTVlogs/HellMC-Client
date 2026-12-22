@@ -59,7 +59,7 @@ require('./src-node/main/instances')
 const { DiscordWrapper } = require('./src-node/main/presence')
 require('./src-node/main/system')
 const { getWindow, createWindow, createMenu } = require('./src-node/main/window')
-const { configureAutoUpdater } = require('./src-node/main/updater')
+const { checkAtStartup, configureAutoUpdater } = require('./src-node/main/updater')
 require('./src-node/main/auth')
 require('./src-node/main/legal')
 require('./src-node/main/distro')
@@ -109,14 +109,14 @@ app.on('will-quit', (event) => {
     void ConfigManager.flush().then(() => app.quit())
 })
 
-// 2.5: comprovació silenciosa a l'arrencada — Discord-style, mai depèn que l'usuari premi
-// «Comprova ara».
+// 2.5: comprovació a l'arrencada: si hi ha una versió nova es baixa i s'instal·la directament (mai en tancar). Mai depèn que l'usuari
+// premi «Comprova ara».
 // Repetit cada hora (no en `isDev`, per no martellejar `dev-app-update.yml`/xarxa mentre es
 // desenvolupa) — sense cap temporitzador més curt, coherent amb 06 §10 «cap polling innecessari»
 // a la resta de la Fase 2.
 void secretsReady.then(() => {
     configureAutoUpdater(ConfigManager.getAllowPrerelease())
-    autoUpdater.checkForUpdates().catch(() => { /* ja reportat via l'esdeveniment 'error' */ })
+    checkAtStartup()
     if (!isDev) {
         setInterval(() => {
             autoUpdater.checkForUpdates().catch(() => { /* ja reportat via l'esdeveniment 'error' */ })

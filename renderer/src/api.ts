@@ -268,6 +268,15 @@ export interface NewsArchive {
 export interface UpdaterEvent {
   type: 'checking-for-update' | 'update-available' | 'update-not-available' | 'download-progress' | 'update-downloaded' | 'error'
   info?: { percent?: number; message?: string; version?: string }
+  /** Actualització trobada a l'arrencada: s'instal·la sola en acabar de baixar. */
+  auto?: boolean
+}
+
+export interface UpdaterState {
+  status: 'idle' | 'checking' | 'upToDate' | 'available' | 'downloading' | 'ready' | 'error'
+  version: string | null
+  percent: number
+  auto: boolean
 }
 
 export interface HellMCApi {
@@ -474,6 +483,9 @@ export interface HellMCApi {
   updater: {
     check(): Promise<void>
     install(): void
+    getState(): Promise<UpdaterState>
+    /** «Ometre» l'actualització d'arrencada (queda llesta al botó d'actualitzar). */
+    defer(): Promise<void>
     /** 07 §6: canal d'actualitzacions (estable / versions preliminars). */
     getPrerelease(): Promise<boolean>
     setPrerelease(allow: boolean): Promise<boolean>

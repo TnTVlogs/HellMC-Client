@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { marked } from 'marked'
 import { sanitizeRichHtml } from '../utils/sanitize'
-import { Box, Check, ExternalLink, Info, Lock, Play, Search, ShieldCheck, Trash2, Download } from 'lucide-preact'
+import { Box, Check, ExternalLink, Lock, Play, Search, ShieldCheck, Trash2, Download } from 'lucide-preact'
 import { Tooltip } from '../components/Tooltip'
 import { t } from '../i18n'
 import { Button } from '../components/Button'
@@ -9,7 +9,8 @@ import { Card } from '../components/Card'
 import { Tabs } from '../components/Tabs'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Toggle } from '../components/Toggle'
-import { Banner, Chip, Progress, ServerIcon } from '../components/ui'
+import { Chip, Progress, ServerIcon } from '../components/ui'
+import { Hint } from '../components/Hint'
 import { navigate } from '../router'
 import { distro } from '../stores/distro'
 import { selectServer, selectVersion } from '../stores/selection'
@@ -226,9 +227,7 @@ function DataSharingToggle({ versionId }: { versionId: string }) {
       <div class="set-row">
         <div class="l">
           <b>{t('versionDetail.dataSharing.title')}</b>
-          <span>{t('versionDetail.dataSharing.help')}</span>
-          <span style={{ display: 'block', color: 'var(--text-faint)' }}>{t('versionDetail.dataSharing.changeNotice')}</span>
-          <span style={{ display: 'block', color: 'var(--warning)' }}>{t('versionDetail.dataSharing.savesWarning')}</span>
+          <Hint text={`${t('versionDetail.dataSharing.help')} ${t('versionDetail.dataSharing.changeNotice')} ${t('versionDetail.dataSharing.savesWarning')}`} />
         </div>
         <Toggle checked={pref.shared} onChange={(v) => void handleChange(v)} label={t('versionDetail.dataSharing.title')} />
       </div>
@@ -324,9 +323,9 @@ function ModsTab({ versionId }: { versionId: string }) {
 
   return (
     <>
-      <Banner tone="info" icon={Info}>{t('ui.modsHint')}</Banner>
-      <div class="section-title" style={{ marginTop: 'var(--space-4)' }}>
+      <div class="section-title">
         <h2>{t('ui.optional')}</h2>
+        <Hint text={t('ui.modsHint')} />
         {optionalCount > 0 && <span class="muted small">{t('versionDetail.mods.count', { enabled: enabledCount, total: optionalCount })}</span>}
         <span class="spacer" />
         <div class="search"><Search size={18} />
@@ -373,6 +372,8 @@ export function VersionDetail({ id }: { id: string }) {
   // Sanititzat amb DOMPurify abans de pintar (07 §4.2) — mai HTML cru sense passar-hi.
   const changelogHtml = version.changelog != null ? sanitizeRichHtml(marked.parse(version.changelog, { async: false })) : null
 
+  const hasProse = (version.description != null && version.description.trim() !== '' && version.description.trim() !== version.name) || changelogHtml != null
+
   async function handlePlayWithoutServer() {
     await selectServer(null)
     await selectVersion(id)
@@ -404,7 +405,7 @@ export function VersionDetail({ id }: { id: string }) {
             <>
               <Button disabled={isBusy || inUse} onClick={() => void verify(id)}><ShieldCheck size={18} /> {t('versionDetail.verify')}</Button>
               <Button variant="danger" disabled={isBusy || inUse} onClick={() => setConfirmingUninstall(true)}><Trash2 size={18} /> {t('versionDetail.uninstall')}</Button>
-              <Button variant="primary" disabled={isBusy} onClick={() => void handlePlayWithoutServer()}><Play size={18} fill="currentColor" /> {t('ui.playWithoutServer')}</Button>
+              <Button variant="primary" disabled={isBusy} onClick={() => void handlePlayWithoutServer()}><Play size={18} fill="currentColor" /> {t('home.play')}</Button>
             </>
           )}
         </div>
@@ -434,17 +435,19 @@ export function VersionDetail({ id }: { id: string }) {
       />
 
       {tab === 'summary' && (
-        <div class="detail">
+        <div class="detail enter">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-section)' }}>
+            {hasProse && (
             <div class="prose">
-              <p>{version.description}</p>
-              {changelogHtml != null && (
-                <>
-                  <h2>{t('versionDetail.changelog')}</h2>
-                  <div class="markdown-body" dangerouslySetInnerHTML={{ __html: changelogHtml }} />
-                </>
-              )}
-            </div>
+                {version.description != null && version.description.trim() !== '' && version.description.trim() !== version.name && <p>{version.description}</p>}
+                {changelogHtml != null && (
+                  <>
+                    <h2>{t('versionDetail.changelog')}</h2>
+                    <div class="markdown-body" dangerouslySetInnerHTML={{ __html: changelogHtml }} />
+                  </>
+                )}
+              </div>
+            )}
             <DataSharingToggle versionId={id} />
           </div>
           <aside class="aside">
@@ -472,9 +475,9 @@ export function VersionDetail({ id }: { id: string }) {
         </div>
       )}
 
-      {tab === 'mods' && <ModsTab versionId={id} />}
-      {tab === 'java' && <JavaMemoryTab versionId={id} />}
-      {tab === 'files' && <FilesTab versionId={id} />}
+      {tab === 'mods' && <div class="tabpane enter"><ModsTab versionId={id} /></div>}
+      {tab === 'java' && <div class="tabpane enter"><JavaMemoryTab versionId={id} /></div>}
+      {tab === 'files' && <div class="tabpane enter"><FilesTab versionId={id} /></div>}
 
       {confirmingUninstall && (
         <ConfirmDialog

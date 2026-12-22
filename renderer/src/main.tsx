@@ -1,4 +1,12 @@
 import './utils/pxStyle' // abans de renderitzar res
+
+// skinview3d crea `THREE.Clock` (obsolet a three ≥ 0.18x) a cada visor i three avisa per consola: és de la llibreria, no nostre i no es pot
+// arreglar des d'aquí fins que skinview3d s'actualitzi. Només es descarta aquest avís concret.
+const warn = console.warn.bind(console)
+console.warn = (...args: unknown[]) => {
+  if (typeof args[0] === 'string' && args[0].startsWith('THREE.Clock: This module has been deprecated')) return
+  warn(...args)
+}
 import { render } from 'preact'
 import { App } from './app'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -11,6 +19,7 @@ import { loadInstances } from './stores/instances'
 import { loadArchive } from './stores/news'
 import { loadLegal } from './stores/legal'
 import { initNetwork } from './stores/network'
+import { initUpdater } from './stores/updater'
 import { initSocial } from './stores/social'
 import './design/tokens.css'
 import './design/base.css'
@@ -50,4 +59,5 @@ void loadLegal().catch(logFailure('loadLegal'))
 void loadInstances().catch(logFailure('loadInstances'))
 void loadArchive().catch(logFailure('loadArchive'))
 initNetwork()
+initUpdater()
 void initSocial().catch(logFailure('initSocial'))

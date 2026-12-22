@@ -126,7 +126,7 @@ const DEFAULT_CONFIG = {
     // «mode desenvolupador, ocult per defecte»): el valor persisteix igual, només la UI que el
     // revela (Launcher) el manté amagat fins que es desbloqueja (Sobre, clicar la versió).
     ui: {
-        theme: 'system',
+        theme: 'dark',
         performance: 'auto',
         uiScale: 100,
         sidebarCollapsed: false,

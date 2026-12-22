@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
-import { ArrowLeftRight, Copy, MoreHorizontal, Play, RefreshCw, Settings2, X } from 'lucide-preact'
+import { ChevronDown, Copy, MoreHorizontal, Play, RefreshCw, Settings2, X } from 'lucide-preact'
 import { t } from '../i18n'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
@@ -7,12 +7,13 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { IconButton } from '../components/IconButton'
 import { Popover } from '../components/Popover'
 import { Select } from '../components/Select'
+import { VersionPicker } from '../components/VersionPicker'
 import { Skeleton, SkeletonGroup, SkeletonText } from '../components/Skeleton'
 import { Art, Chip, Progress, ServerIcon, StatusDot } from '../components/ui'
 import { hellmc } from '../api'
 import { navigate } from '../router'
 import { distro } from '../stores/distro'
-import { effectiveSelection, selectServer, selectVersion } from '../stores/selection'
+import { effectiveSelection } from '../stores/selection'
 import { selectedAccount } from '../stores/account'
 import { launch, cancelLaunch, launchProgress, isLaunching } from '../stores/launch'
 import { online } from '../stores/network'
@@ -58,7 +59,7 @@ function NewsColumn() {
           <Card pad><p class="muted">{t('news.empty')}</p></Card>
         )
       ) : (
-        <>
+        <div class="enter" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
           <article class="card news-featured" onClick={() => navigate('/news')}>
             <Art seed={featured.id} />
             <div class="body">
@@ -92,7 +93,7 @@ function NewsColumn() {
             </div>
           )}
           <a class="small" href="#/news">{t('ui.viewAllNews')}</a>
-        </>
+        </div>
       )}
     </section>
   )
@@ -138,14 +139,10 @@ function PlayCard() {
   const playLabel = progress.phase === 'error' && !busy ? t('home.retry')
     : versionStatus != null && !versionStatus.installed ? t('ui.installAndPlay')
     : versionStatus?.needsUpdate === true ? t('ui.updateAndPlay')
+    : server != null ? t('home.playServer', { name: server.name })
+    : version != null ? t('home.playVersion', { name: version.name })
     : t('home.play')
-
-  // Versions entre les quals triar: les del servidor seleccionat o, sense servidor, totes.
-  const options = server != null
-    ? server.versions
-        .map((e) => ({ id: e.id, recommended: e.recommended === true, version: d?.versions.find((v) => v.id === e.id) }))
-        .filter((o) => o.version != null)
-    : (d?.versions ?? []).map((v) => ({ id: v.id, recommended: false, version: v }))
+  const [picking, setPicking] = useState(false)
 
   async function handlePlay() {
     if (selection.versionId == null) return
@@ -153,7 +150,7 @@ function PlayCard() {
   }
 
   const phaseLabel = t(`home.phase.${progress.phase}`)
-  const name = server?.name ?? t('home.noServer')
+  const name = server?.name ?? version?.name ?? ''
 
   return (
     <aside class={`card playcard${busy ? ' busy' : ''}`} aria-label={t('home.play')}>
@@ -178,12 +175,13 @@ function PlayCard() {
           </div>
         </div>
 
-        <div class="field-row">
-          <label for="pc-version">{t('serverDetail.version')}</label>
-          <Select id="pc-version" disabled={busy || options.length === 0} value={selection.versionId ?? ''}
-            placeholder={t('home.noVersionAvailable')} onChange={(v) => void selectVersion(v)}
-            options={options.map((o) => ({ value: o.id, label: `${o.version!.name}${o.recommended ? ` · ${t('serverDetail.recommended')}` : ''}` }))} />
-        </div>
+        <button type="button" class="pc-pick" disabled={busy || (d?.versions.length ?? 0) === 0} aria-haspopup="dialog" onClick={() => setPicking(true)}>
+          <span class="pc-pick-text">
+            <span class="xs faint">{t('serverDetail.version')}</span>
+            <b>{version == null ? t('home.noVersionAvailable') : server != null ? version.name : version.minecraftVersion}</b>
+          </span>
+          <span class="pc-pick-action">{t('home.change')}<ChevronDown size={16} /></span>
+        </button>
 
         {account?.type === 'offline' && <p class="xs" style={{ color: 'var(--warning)' }}>{t('home.offlineAccountWarning')}</p>}
         {account?.type === 'microsoft' && !online.value && <p class="xs" style={{ color: 'var(--warning)' }}>{t('home.microsoftOffline')}</p>}
@@ -215,17 +213,16 @@ function PlayCard() {
           {busy ? (
             <Button variant="secondary" size="lg" block onClick={() => void cancelLaunch()}><X size={20} /> {t('home.cancel')}</Button>
           ) : (
-            <Button variant="primary" size="lg" block disabled={version == null} onClick={() => void handlePlay()}>
-              <Play size={20} fill="currentColor" /> {playLabel}
-            </Button>
+            <div class="pc-play">
+              <Button variant="primary" size="lg" block disabled={version == null} onClick={() => void handlePlay()}>
+                <Play size={20} fill="currentColor" /> {playLabel}
+              </Button>
+              <IconButton label={t('home.more')} aria-haspopup="menu" aria-expanded={menuAnchor != null}
+                onClick={(e) => setMenuAnchor(menuAnchor != null ? null : e.currentTarget)}>
+                <MoreHorizontal size={18} />
+              </IconButton>
+            </div>
           )}
-          <div class="pc-more">
-            <a class="btn ghost sm block" href="#/servers"><ArrowLeftRight size={16} /> {t('ui.changeServer')}</a>
-            <IconButton label={t('home.more')} aria-haspopup="menu" aria-expanded={menuAnchor != null}
-              onClick={(e) => setMenuAnchor(menuAnchor != null ? null : e.currentTarget)}>
-              <MoreHorizontal size={18} />
-            </IconButton>
-          </div>
         </div>
         {menuAnchor != null && (
           <Popover anchor={menuAnchor} onClose={closeMenu} width={260}>
@@ -238,14 +235,12 @@ function PlayCard() {
                 onClick={() => { closeMenu(); if (server != null) void copyWithToast(server.address) }}>
                 <Copy size={16} /> {t('home.menuCopyAddress')}
               </button>
-              <button type="button" role="menuitem" class="menu-item" disabled={busy || server == null}
-                onClick={() => { closeMenu(); void selectServer(null) }}>
-                <Play size={16} /> {t('home.menuNoServer')}
-              </button>
             </div>
           </Popover>
         )}
       </div>
+
+      {picking && <VersionPicker onClose={() => setPicking(false)} />}
 
       {showDialog && errorCode === 'AUTH_INVALID' && (
         <ConfirmDialog title={t('home.authInvalidTitle')} message={t('home.authInvalidBody')} confirmLabel={t('home.authInvalidAction')}

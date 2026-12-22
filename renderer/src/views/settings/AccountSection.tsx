@@ -1,3 +1,4 @@
+import { Hint } from '../../components/Hint'
 import { useEffect, useState } from 'preact/hooks'
 import { t } from '../../i18n'
 import { authErrorMessage } from '../../utils/authError'
@@ -109,10 +110,9 @@ export function AccountSection() {
         {error != null && <p class="error-text" style={{ marginTop: 'var(--space-2)' }}>{error}</p>}
       </Card>
 
-      <h2>{t('settings.account.wipeTitle')}</h2>
       <Card pad>
         <div class="set-row" style={{ paddingInline: 0 }}>
-          <div class="l"><span>{t('settings.account.wipeHelp')}</span></div>
+          <div class="l"><b>{t('settings.account.wipeTitle')}</b><Hint text={t('settings.account.wipeHelp')} /></div>
           <Button size="sm" variant="danger" onClick={() => { setWipeError(null); setConfirmWipe(true) }}>{t('settings.account.wipeButton')}</Button>
         </div>
         {wipeError != null && <p class="error-text" style={{ marginTop: 'var(--space-2)' }}>{wipeError}</p>}

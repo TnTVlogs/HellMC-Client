@@ -3,6 +3,7 @@ import { Info } from 'lucide-preact'
 import { t } from '../../i18n'
 import { Button } from '../../components/Button'
 import { Toggle } from '../../components/Toggle'
+import { Hint } from '../../components/Hint'
 import { Card } from '../../components/Card'
 import { Banner, Progress } from '../../components/ui'
 import { hellmc } from '../../api'
@@ -13,10 +14,10 @@ const IS_MAC = hellmc.system.platform === 'darwin'
 type Status = 'idle' | 'checking' | 'upToDate' | 'available' | 'downloading' | 'ready' | 'error'
 
 /**
- * 07 §6 «Actualitzacions»: «com el de Discord» — mai cap assistent ni cap «Reinstal·la ara?». El
- * procés principal (`index.js`) comprova en silenci a l'arrencada + cada hora i instal·la sol en
- * tancar (`autoInstallOnAppQuit`, `nsis.oneClick`); aquí només hi ha «Comprova ara» i l'estat en
- * viu. **Deliberadament sense «Instal·la i reinicia»**: forçar un tancament contradiu «que es faci sol».
+ * 07 §6 «Actualitzacions»: el procés principal comprova a l'arrencada (si hi ha versió nova, la baixa i la
+ * instal·la directament, amb pantalla completa) i cada hora (aquestes només mostren el botó d'actualitzar,
+ * que també surt a la barra de títol). Mai s'instal·la en tancar: un tancament i una obertura ràpids
+ * la cancel·laven. Aquí hi ha «Comprova ara», l'estat en viu i «Instal·la i reinicia» quan és baixada.
  */
 export function UpdatesSection() {
   const [status, setStatus] = useState<Status>('idle')
@@ -62,6 +63,7 @@ export function UpdatesSection() {
           : <Banner tone="info" icon={Info}>{statusLine}</Banner>
       )}
       {IS_MAC && status === 'available' && <div><Button variant="primary" size="sm" onClick={() => void hellmc.system.openExternal(RELEASES_URL)}>{t('settings.updates.download')}</Button></div>}
+      {status === 'ready' && !IS_MAC && <div><Button variant="primary" size="sm" onClick={() => void hellmc.updater.install()}>{t('updater.restart')}</Button></div>}
       {status === 'downloading' && <Progress value={percent} />}
       {status === 'checking' && <Progress value={null} />}
       <Card>
@@ -70,7 +72,7 @@ export function UpdatesSection() {
           <Button size="sm" disabled={status === 'checking'} onClick={() => void hellmc.updater.check()}>{t('settings.updates.checkNow')}</Button>
         </div>
         <div class="set-row">
-          <div class="l"><b>{t('settings.updates.channel')}</b><span>{t('settings.updates.channelHelp')}</span></div>
+          <div class="l"><b>{t('settings.updates.channel')}</b><Hint text={t('settings.updates.channelHelp')} /></div>
           <Toggle checked={prerelease} label={t('settings.updates.channel')}
             onChange={(v) => void hellmc.updater.setPrerelease(v).then((effective) => { setPrerelease(effective); void hellmc.updater.check() })} />
         </div>

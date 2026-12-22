@@ -36,7 +36,7 @@ export function Settings() {
             </button>
           ))}
         </div>
-        <div>
+        <div key={active} class="enter">
           {active === 'account' && <AccountSection />}
           {active === 'game' && <GameSection />}
           {active === 'java' && <JavaSection />}

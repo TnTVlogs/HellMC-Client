@@ -31,7 +31,6 @@ const es: Messages = {
     alwaysOn: 'Siempre activos',
     assetsCredits: 'Iconos: Lucide (ISC). Tipografía de la interfaz: fuentes del sistema.',
     availableAt: 'Disponible en',
-    changeServer: 'Cambiar de servidor',
     copyAddress: 'Copiar dirección',
     toastClose: 'Cerrar notificación',
     notifications: 'Notificaciones',
@@ -60,12 +59,10 @@ const es: Messages = {
     mcLoader: 'Minecraft · loader',
     modsHint: 'Desactiva un mod y las dependencias que solo él necesita se desactivan también; una dependencia queda bloqueada mientras algún mod activado la necesite. La lista es plana, sin subgrupos.',
     noConnection: 'Sin conexión',
-    noServer: 'Sin servidor',
     offlineLabel: 'Sin conexión (offline)',
     open: 'Abrir',
     optional: 'Opcionales',
     pickVersion: 'Elegir versión',
-    playWithoutServer: 'Jugar sin servidor',
     players: 'jugadores',
     ramHint: 'Memoria total del sistema: {total} GB. Se recomienda dejar al menos 2 GB libres.',
     requiredMods: 'Obligatorios',
@@ -75,7 +72,6 @@ const es: Messages = {
     searchServer: 'Busca un servidor…',
     searchVersion: 'Busca una versión…',
     serverNews: 'Noticias del servidor',
-    serversSubtitle: 'Elige dónde jugar y con qué versión. También puedes jugar sin servidor.',
     size: 'Tamaño',
     social: 'Redes sociales',
     source: 'Fuente',
@@ -87,7 +83,6 @@ const es: Messages = {
     versionLabel: 'Versión',
     versionSettings: 'Ajustes de la versión',
     versionsAvailable: 'Versiones disponibles',
-    versionsSubtitle: 'Gestiona lo que tienes instalado. Todas las versiones se pueden jugar sin servidor.',
     viewAllNews: 'Ver todas las noticias →',
     withUpdate: 'Con actualización',
     working: 'Trabajando…',
@@ -296,7 +291,7 @@ const es: Messages = {
       available: 'Actualización {version} encontrada — descargando en segundo plano.',
       downloading: 'Descargando actualización… {percent}%',
       ready: 'Actualización lista.',
-      readyHint: 'Se instalará sola la próxima vez que cierres el launcher — no hace falta hacer nada.',
+      readyHint: "Se instala al abrir el cliente, o ahora con el botón de actualizar.",
       error: 'No se ha podido comprobar si hay actualizaciones: {message}'
     },
     about: {
@@ -318,10 +313,12 @@ const es: Messages = {
   home: {
     title: 'Inicio',
     loadingDistro: 'Cargando distribución…',
-    noServer: 'Sin servidor',
     noVersionAvailable: 'No hay ninguna versión disponible',
     playingAs: 'Jugando como {name}',
     play: 'Jugar',
+    playServer: 'Jugar en {name}',
+    playVersion: 'Jugar · {name}',
+    change: 'Cambiar',
     cancel: 'Cancelar',
     offlineAccountWarning: 'Cuenta sin conexión: solo puedes entrar en servidores que no requieran autenticación.',
     authInvalidTitle: 'Inicia sesión de nuevo',
@@ -336,7 +333,6 @@ const es: Messages = {
     more: 'Más opciones',
     menuSettings: 'Ajustes de la versión',
     menuCopyAddress: 'Copiar dirección del servidor',
-    menuNoServer: 'Jugar sin servidor',
     phase: {
       idle: 'Inactivo',
       starting: 'Iniciando…',
@@ -369,9 +365,38 @@ const es: Messages = {
       GAME_EXITED: "El juego se ha cerrado inesperadamente (código {code})."
     }
   },
+  launcherGroups: {
+    appearance: 'Apariencia',
+    performance: 'Rendimiento',
+    behavior: 'Comportamiento',
+    privacy: 'Privacidad',
+    advanced: 'Avanzado'
+  },
+  versionsPage: {
+    standalone: 'Versiones individuales',
+    sortNewest: 'Ordenar por versión de Minecraft: más nuevas primero',
+    sortOldest: 'Ordenar por versión de Minecraft: más antiguas primero'
+  },
+  updater: {
+    updating: 'Actualizando el cliente…',
+    installing: 'Instalando la versión {version}. El cliente se reiniciará solo.',
+    downloading: 'Descargando la versión {version}… {percent}%',
+    skip: 'Omitir',
+    button: 'Actualizar a {version}',
+    buttonDownloading: 'Descargando {percent}%',
+    buttonMac: 'Descargar {version}',
+    restart: 'Instalar y reiniciar'
+  },
+  picker: {
+    title: 'Elige dónde jugar',
+    close: 'Cerrar',
+    tabServers: 'Servidores',
+    tabVersions: 'Versiones',
+    search: 'Buscar…',
+    noResults: 'No se ha encontrado nada.',
+    noServers: 'Aún no hay servidores.'
+  },
   servers: {
-    playWithoutServer: 'Jugar sin servidor',
-    playWithoutServerDesc: 'Elige una versión y juega en local o en cualquier servidor.',
     empty: 'Aún no hay servidores publicados.',
     versionsCount: '{count} versiones',
     offlineCache: 'Estás sin conexión. Se muestra la última lista de servidores guardada; los jugadores son los últimos conocidos.',
@@ -468,6 +493,7 @@ const es: Messages = {
   },
   instances: {
     running: '{count} en marcha',
+    playing: 'Jugando en {name}',
     forceClose: 'Forzar cierre',
     confirmTitle: '¿Forzar el cierre de esta instancia?',
     confirmMessage: 'Esto cerrará {version} inmediatamente. Se perderá cualquier progreso no guardado.',

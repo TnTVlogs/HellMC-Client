@@ -132,7 +132,7 @@ export function Appearance() {
           />
 
           {tab === 'skins' && (
-            <div class="appearance-pane">
+            <div class="appearance-pane enter">
               <div class="ap-add">
                 <Button size="sm" disabled={busy} onClick={() => void addFile()}><FileUp size={16} /> {t('skins.addFile')}</Button>
                 <form class="ap-import" onSubmit={(e) => { e.preventDefault(); void importByName() }}>
@@ -203,7 +203,7 @@ export function Appearance() {
           )}
 
           {tab === 'capes' && (
-            <div class="appearance-pane">
+            <div class="appearance-pane enter">
               {!isMicrosoft ? (
                 <p class="muted">{t('skins.capesOnlyMicrosoft')}</p>
               ) : (

@@ -1,3 +1,4 @@
+import { Hint } from '../../components/Hint'
 import { useEffect, useState } from 'preact/hooks'
 import { t } from '../../i18n'
 import { Button } from '../../components/Button'
@@ -46,8 +47,7 @@ export function JavaSection() {
       <Card>
         <div class="set-row">
           <div class="l">
-            <b>{t('settings.java.globalExecutable')}</b>
-            <span>{t('settings.java.globalExecutableHelp')}</span>
+            <b>{t('settings.java.globalExecutable')}</b><Hint text={t('settings.java.globalExecutableHelp')} />
             <span class="num" style={{ display: 'block', wordBreak: 'break-all', color: globalExecutable != null ? 'var(--text)' : 'var(--text-faint)' }}>
               {globalExecutable ?? t('settings.java.notSet')}
             </span>

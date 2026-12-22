@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'preact/hooks'
-import { Play, Search, Star, WifiOff } from 'lucide-preact'
+import { Search, Star, WifiOff } from 'lucide-preact'
 import { t } from '../i18n'
 import { Art, Banner, Chip, ServerIcon, StatusDot } from '../components/ui'
 import { Skeleton, SkeletonGroup } from '../components/Skeleton'
 import { Tooltip } from '../components/Tooltip'
 import { navigate } from '../router'
 import { distro, distroLoading } from '../stores/distro'
-import { effectiveSelection, selectServer } from '../stores/selection'
+import { effectiveSelection } from '../stores/selection'
 import { online } from '../stores/network'
 import { pings, watchPing } from '../stores/status'
 import { formatDuration } from '../utils/format'
@@ -74,17 +74,12 @@ export function Servers() {
     .filter((s) => tag == null || (s.tags ?? []).includes(tag))
     .filter((s) => s.name.toLowerCase().includes(query.trim().toLowerCase()))
 
-  function playWithoutServer() {
-    void selectServer(null)
-    navigate('/versions')
-  }
-
   const loadingFirst = distroLoading.value && d == null
 
   return (
     <>
       <div class="page-head">
-        <div class="grow"><h1>{t('nav.servers')}</h1><p>{t('ui.serversSubtitle')}</p></div>
+        <div class="grow"><h1>{t('nav.servers')}</h1></div>
         <div class="search">
           <Search size={18} />
           <input class="field" placeholder={t('ui.searchServer')} aria-label={t('ui.search')} value={query}
@@ -111,14 +106,6 @@ export function Servers() {
         </SkeletonGroup>
       ) : (
         <div class="server-grid">
-          <div class="card scard free" role="button" tabIndex={0} onClick={playWithoutServer}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); playWithoutServer() } }}>
-            <div class="ring"><Play size={24} fill="currentColor" /></div>
-            <h3>{t('servers.playWithoutServer')}</h3>
-            <p class="muted small" style={{ maxWidth: '26ch' }}>{t('servers.playWithoutServerDesc')}</p>
-            <span class="btn sm">{t('ui.pickVersion')}</span>
-          </div>
-
           {d != null && d.servers.length === 0 && !distroLoading.value && <p class="muted" style={{ gridColumn: '1 / -1' }}>{t('servers.empty')}</p>}
 
           {servers.map((server) => {

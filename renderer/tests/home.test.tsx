@@ -41,8 +41,8 @@ describe('Home / targeta Jugar', () => {
   it('mostra el servidor, la versió recomanada i el botó Jugar', async () => {
     render(<Home />)
     expect(screen.getByRole('heading', { name: 'Infern' })).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: t('serverDetail.version') })).toHaveTextContent('Pack 1.21')
-    expect(await screen.findByRole('button', { name: new RegExp(t('home.play')) })).toBeEnabled()
+    expect(screen.getByRole('button', { name: new RegExp(t('home.change')) })).toHaveTextContent('Pack 1.21')
+    expect(await screen.findByRole('button', { name: new RegExp(t('home.playServer', { name: 'Infern' })) })).toBeEnabled()
   })
 
   it('versió no instal·lada: «Instal·la i juga»', async () => {
@@ -54,7 +54,7 @@ describe('Home / targeta Jugar', () => {
 
   it('Jugar crida launch.start amb el destí i passa a «Cancel·la»', async () => {
     render(<Home />)
-    fireEvent.click(await screen.findByRole('button', { name: new RegExp(t('home.play')) }))
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(t('home.playServer', { name: 'Infern' })) }))
     await waitFor(() => expect(launchStart).toHaveBeenCalledWith(target))
     expect(await screen.findByRole('button', { name: new RegExp(t('home.cancel')) })).toBeInTheDocument()
   })
@@ -94,7 +94,7 @@ describe('Home / targeta Jugar', () => {
     expect(more).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(more)
     expect(more).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getAllByRole('menuitem')).toHaveLength(3)
+    expect(screen.getAllByRole('menuitem')).toHaveLength(2)
     fireEvent.click(screen.getByRole('menuitem', { name: new RegExp(t('home.menuCopyAddress')) }))
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('play.example.org'))
     expect(screen.queryByRole('menu')).toBeNull()

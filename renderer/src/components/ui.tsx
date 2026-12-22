@@ -7,8 +7,9 @@ import { avatarSkins, loadAvatar } from '../stores/avatars'
 import { SkinFace } from './TextureThumb'
 
 /** Banner: la imatge si n'hi ha i carrega; si no (sense URL o URL trencada), el degradat de reserva del `seed`. */
-export function Art({ seed, url, class: cls }: { seed: string; url?: string | null; class?: string }) {
+export function Art({ url, class: cls }: { seed?: string; url?: string | null; class?: string }) {
   const [failed, setFailed] = useState<string | null>(null)
+  // Només hi ha banner si el panell n'ha pujat una imatge (i carrega): sense ella no es pinta cap degradat decoratiu.
   if (url && failed !== url) {
     return (
       <div class={`art ${cls ?? ''}`}>
@@ -16,7 +17,7 @@ export function Art({ seed, url, class: cls }: { seed: string; url?: string | nu
       </div>
     )
   }
-  return <div class={`art ${gradientClass(seed)} ${cls ?? ''}`} />
+  return null
 }
 
 /** Icona quadrada (servidor o versió): la imatge si carrega; si no, la inicial sobre el degradat del `seed`. */

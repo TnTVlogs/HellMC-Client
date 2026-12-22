@@ -31,7 +31,6 @@ export interface Messages {
     alwaysOn: string
     assetsCredits: string
     availableAt: string
-    changeServer: string
     copyAddress: string
     toastClose: string
     notifications: string
@@ -60,12 +59,10 @@ export interface Messages {
     mcLoader: string
     modsHint: string
     noConnection: string
-    noServer: string
     offlineLabel: string
     open: string
     optional: string
     pickVersion: string
-    playWithoutServer: string
     players: string
     ramHint: string
     requiredMods: string
@@ -75,7 +72,6 @@ export interface Messages {
     searchServer: string
     searchVersion: string
     serverNews: string
-    serversSubtitle: string
     size: string
     social: string
     source: string
@@ -87,7 +83,6 @@ export interface Messages {
     versionLabel: string
     versionSettings: string
     versionsAvailable: string
-    versionsSubtitle: string
     viewAllNews: string
     withUpdate: string
     working: string
@@ -318,10 +313,12 @@ export interface Messages {
   home: {
     title: string
     loadingDistro: string
-    noServer: string
     noVersionAvailable: string
     playingAs: string
     play: string
+    playServer: string
+    playVersion: string
+    change: string
     cancel: string
     offlineAccountWarning: string
     authInvalidTitle: string
@@ -336,7 +333,6 @@ export interface Messages {
     more: string
     menuSettings: string
     menuCopyAddress: string
-    menuNoServer: string
     phase: {
       idle: string
       starting: string
@@ -369,9 +365,38 @@ export interface Messages {
       GAME_EXITED: string
     }
   }
+  launcherGroups: {
+    appearance: string
+    performance: string
+    behavior: string
+    privacy: string
+    advanced: string
+  }
+  versionsPage: {
+    standalone: string
+    sortNewest: string
+    sortOldest: string
+  }
+  updater: {
+    updating: string
+    installing: string
+    downloading: string
+    skip: string
+    button: string
+    buttonDownloading: string
+    buttonMac: string
+    restart: string
+  }
+  picker: {
+    title: string
+    close: string
+    tabServers: string
+    tabVersions: string
+    search: string
+    noResults: string
+    noServers: string
+  }
   servers: {
-    playWithoutServer: string
-    playWithoutServerDesc: string
     empty: string
     versionsCount: string
     offlineCache: string
@@ -468,6 +493,7 @@ export interface Messages {
   }
   instances: {
     running: string
+    playing: string
     forceClose: string
     confirmTitle: string
     confirmMessage: string
@@ -716,7 +742,6 @@ const en: Messages = {
     alwaysOn: 'Always active',
     assetsCredits: 'Icons: Lucide (ISC). Interface font: system fonts.',
     availableAt: 'Available at',
-    changeServer: 'Change server',
     copyAddress: 'Copy address',
     toastClose: 'Dismiss notification',
     notifications: 'Notifications',
@@ -745,12 +770,10 @@ const en: Messages = {
     mcLoader: 'Minecraft · loader',
     modsHint: 'Turn off a mod and the dependencies only it needs are turned off too; a dependency stays locked while any enabled mod needs it. The list is flat, with no subgroups.',
     noConnection: 'No connection',
-    noServer: 'No server',
     offlineLabel: 'Offline',
     open: 'Open',
     optional: 'Optional',
     pickVersion: 'Pick a version',
-    playWithoutServer: 'Play without a server',
     players: 'players',
     ramHint: 'Total system memory: {total} GB. Leaving at least 2 GB free is recommended.',
     requiredMods: 'Required',
@@ -760,7 +783,6 @@ const en: Messages = {
     searchServer: 'Search a server…',
     searchVersion: 'Search a version…',
     serverNews: 'Server news',
-    serversSubtitle: 'Pick where to play and with which version. You can also play without a server.',
     size: 'Size',
     social: 'Social links',
     source: 'Source',
@@ -772,7 +794,6 @@ const en: Messages = {
     versionLabel: 'Version',
     versionSettings: 'Version settings',
     versionsAvailable: 'Available versions',
-    versionsSubtitle: 'Manage what you have installed. Every version can be played without a server.',
     viewAllNews: 'See all news →',
     withUpdate: 'With update',
     working: 'Working…',
@@ -981,7 +1002,7 @@ const en: Messages = {
       available: 'Update {version} found — downloading in the background.',
       downloading: 'Downloading update… {percent}%',
       ready: 'Update ready.',
-      readyHint: 'It will install itself the next time you close the launcher — no action needed.',
+      readyHint: "Installs when the client opens, or now with the update button.",
       error: 'Couldn\'t check for updates: {message}'
     },
     about: {
@@ -1003,10 +1024,12 @@ const en: Messages = {
   home: {
     title: 'Home',
     loadingDistro: 'Loading distribution…',
-    noServer: 'No server',
     noVersionAvailable: 'No version available',
     playingAs: 'Playing as {name}',
     play: 'Play',
+    playServer: 'Play on {name}',
+    playVersion: 'Play · {name}',
+    change: 'Change',
     cancel: 'Cancel',
     offlineAccountWarning: 'Offline account: you can only join servers that do not require authentication.',
     authInvalidTitle: 'Sign in again',
@@ -1021,7 +1044,6 @@ const en: Messages = {
     more: 'More options',
     menuSettings: 'Version settings',
     menuCopyAddress: 'Copy server address',
-    menuNoServer: 'Play without a server',
     phase: {
       idle: 'Idle',
       starting: 'Starting…',
@@ -1054,9 +1076,38 @@ const en: Messages = {
       GAME_EXITED: "The game closed unexpectedly (code {code})."
     }
   },
+  launcherGroups: {
+    appearance: 'Appearance',
+    performance: 'Performance',
+    behavior: 'Behavior',
+    privacy: 'Privacy',
+    advanced: 'Advanced'
+  },
+  versionsPage: {
+    standalone: 'Standalone versions',
+    sortNewest: 'Sort by Minecraft version: newest first',
+    sortOldest: 'Sort by Minecraft version: oldest first'
+  },
+  updater: {
+    updating: 'Updating the client…',
+    installing: 'Installing version {version}. The client will restart by itself.',
+    downloading: 'Downloading version {version}… {percent}%',
+    skip: 'Skip',
+    button: 'Update to {version}',
+    buttonDownloading: 'Downloading {percent}%',
+    buttonMac: 'Download {version}',
+    restart: 'Install and restart'
+  },
+  picker: {
+    title: 'Choose where to play',
+    close: 'Close',
+    tabServers: 'Servers',
+    tabVersions: 'Versions',
+    search: 'Search…',
+    noResults: 'Nothing found.',
+    noServers: 'No servers yet.'
+  },
   servers: {
-    playWithoutServer: 'Play without a server',
-    playWithoutServerDesc: 'Pick a version and play locally or on any server.',
     empty: 'No servers published yet.',
     versionsCount: '{count} versions',
     offlineCache: 'You are offline. Showing the last saved list of servers; player counts are the last known ones.',
@@ -1153,6 +1204,7 @@ const en: Messages = {
   },
   instances: {
     running: '{count} running',
+    playing: 'Playing {name}',
     forceClose: 'Force close',
     confirmTitle: 'Force close this instance?',
     confirmMessage: 'This will immediately close {version}. Any unsaved progress in that game will be lost.',

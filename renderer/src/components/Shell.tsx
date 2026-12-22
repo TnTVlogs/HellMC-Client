@@ -1,6 +1,6 @@
 import type { ComponentChildren, JSX } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { Gamepad2, Globe, Home, Layers, Newspaper, Plus, Server, Settings, Shirt, Sparkles, Users, type LucideIcon } from 'lucide-preact'
+import { Globe, Home, Layers, Newspaper, PanelLeftClose, PanelLeftOpen, Plus, Server, Settings, Shirt, Sparkles, Users, type LucideIcon } from 'lucide-preact'
 import { navigate, route, type RouteName } from '../router'
 import { t } from '../i18n'
 import { hellmc } from '../api'
@@ -14,12 +14,13 @@ import { IconButton } from './IconButton'
 import { Tooltip } from './Tooltip'
 import { ToastHost } from './Toast'
 import { ErrorReportPrompt } from './ErrorReportPrompt'
+import { UpdateButton } from './UpdateUi'
 import { Avatar, Banner, RingProgress, StatusDot } from './ui'
 import { instances, killInstance } from '../stores/instances'
 import { distro } from '../stores/distro'
 import { unreadCount } from '../stores/news'
 import { minecraftServices, online, sessionInvalid } from '../stores/network'
-import { sidebarCollapsed } from '../stores/ui'
+import { setSidebarCollapsed, sidebarCollapsed } from '../stores/ui'
 import { accounts, selectedAccount, selectAccount, loadAccounts } from '../stores/account'
 import { activeLaunch } from '../stores/launch'
 
@@ -65,8 +66,8 @@ function TaskIndicator() {
   )
 }
 
-// 2.11: instàncies obertes, visibles des de qualsevol pantalla (el botó Jugar torna a l'estat normal
-// abans que aparegui la finestra de Minecraft i sense senyal l'usuari tornava a prémer-lo).
+// Instàncies obertes, visibles des de qualsevol pantalla: una fila discreta a sobre del compte («Jugant a X», o «N en marxa»);
+// el clic obre la llista per tancar-les.
 function InstancesIndicator() {
   const list = instances.value
   const [open, setOpen] = useState(false)
@@ -74,32 +75,34 @@ function InstancesIndicator() {
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
   if (list.length === 0) return null
   const versionName = (id: string) => distro.value?.versions.find((v) => v.id === id)?.name ?? id
+  const placeName = (i: { serverId: string | null; versionId: string }) =>
+    (i.serverId != null ? distro.value?.servers.find((s) => s.id === i.serverId)?.name : undefined) ?? versionName(i.versionId)
+  const label = list.length === 1 ? t('instances.playing', { name: placeName(list[0]) }) : t('instances.running', { count: list.length })
   const confirmingInstance = confirmingId != null ? list.find((i) => i.id === confirmingId) ?? null : null
 
   return (
     <div>
       {open && (
         <Popover anchor={triggerRef.current} onClose={() => setOpen(false)} width={300}>
-          <div style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+          <div class="menu-list">
             {list.map((instance) => (
-              <div key={instance.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
-                <span class="small" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{versionName(instance.versionId)}</span>
+              <div key={instance.id} class="running-item">
+                <span class="small running-name">{placeName(instance)}</span>
                 <Button size="sm" variant="danger" onClick={() => { setOpen(false); setConfirmingId(instance.id) }}>{t('instances.forceClose')}</Button>
               </div>
             ))}
           </div>
         </Popover>
       )}
-      <Tooltip content={t('instances.running', { count: list.length })} placement="right">
-        <button ref={triggerRef} type="button" class="nav-item" onClick={() => setOpen((v) => !v)}>
-          <Gamepad2 size={20} />
-          <span class="nav-label">{t('instances.running', { count: list.length })}</span>
+      <Tooltip content={label} placement="right">
+        <button ref={triggerRef} type="button" class="running" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <span class="dot live" /><span class="t">{label}</span>
         </button>
       </Tooltip>
       {confirmingInstance != null && (
         <ConfirmDialog
           title={t('instances.confirmTitle')}
-          message={t('instances.confirmMessage', { version: versionName(confirmingInstance.versionId) })}
+          message={t('instances.confirmMessage', { version: placeName(confirmingInstance) })}
           confirmLabel={t('instances.confirmForceClose')}
           cancelLabel={t('instances.cancel')}
           onCancel={() => setConfirmingId(null)}
@@ -192,9 +195,14 @@ export function Shell({ children }: { children: ComponentChildren }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  // El visor 3D es prepara en segon pla un cop la interfície ja és pintada: en obrir Aparença o Armari ja hi és.
+  // El visor 3D es prepara en segon pla tan aviat com la interfície és pintada (en un moment lliure, màxim 400 ms després): en obrir
+  // Aparença o Armari ja hi és.
   useEffect(() => {
-    const id = window.setTimeout(preloadSkinViewer, 1500)
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(preloadSkinViewer, { timeout: 400 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const id = window.setTimeout(preloadSkinViewer, 200)
     return () => window.clearTimeout(id)
   }, [])
 
@@ -203,6 +211,7 @@ export function Shell({ children }: { children: ComponentChildren }) {
       <div class="titlebar">
         <div class="brand"><BrandFlame size={20} /><span>HellMC</span></div>
         <div class="spacer" />
+        <UpdateButton />
       </div>
       <div class="shell">
         <aside class="sidebar">
@@ -233,6 +242,10 @@ export function Shell({ children }: { children: ComponentChildren }) {
               <IconButton key={id} label={label} placement="right" onClick={() => void hellmc.system.openExternal(url!)}><Icon size={18} /></IconButton>
             ))}
             <IconButton label={t('nav.website')} placement="right" onClick={() => void hellmc.system.openExternal(LINKS.website)}><Globe size={18} /></IconButton>
+            <span class="spacer" />
+            <IconButton label={t('settings.launcher.sidebarCollapsed')} placement="right" onClick={() => setSidebarCollapsed(!sidebarCollapsed.value)}>
+              {sidebarCollapsed.value ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+            </IconButton>
           </div>
           <MinecraftStatus />
           <AccountZone />

@@ -4,6 +4,7 @@
 const { semver, app, autoUpdater, isDev, path, ipcMain, ConfigManager } = require('./core')
 const { getWindow } = require('./window')
 const { ROOT } = require('./core')
+const { runningInstances } = require('./instances')
 
 
 
@@ -22,10 +23,32 @@ const { ROOT } = require('./core')
 //
 // `configureAutoUpdater` es crida un cop en arrencar (`app.on('ready', …)` més avall) i reenvia
 // els esdeveniments a la finestra principal (`win`) si existeix.
+// Estat de l'actualització: la interfície el pot demanar (`hellmc:updater-state`) perquè els esdeveniments anteriors a carregar-la es perdrien.
+// `auto` = l'actualització trobada en la comprovació d'ARRENCADA: s'instal·la sola en acabar de baixar (no les de la comprovació horària,
+// que poden enxampar l'usuari jugant: aquestes només mostren el botó d'actualitzar).
+const state = { status: 'idle', version: null, percent: 0, auto: false }
 function broadcastUpdaterEvent(updaterEvent) {
-    if (getWindow() != null && !getWindow().isDestroyed()) {
-        getWindow().webContents.send('hellmc:updater-event', updaterEvent)
+    switch (updaterEvent.type) {
+        case 'checking-for-update': state.status = 'checking'; break
+        case 'update-available': state.status = 'available'; state.version = updaterEvent.info?.version ?? null; state.percent = 0; break
+        case 'update-not-available': state.status = 'upToDate'; state.auto = false; break
+        case 'download-progress': state.status = 'downloading'; state.percent = Math.round(updaterEvent.info?.percent ?? 0); break
+        case 'update-downloaded': state.status = 'ready'; state.percent = 100; break
+        case 'error': state.status = 'error'; state.auto = false; break
     }
+    if (getWindow() != null && !getWindow().isDestroyed()) {
+        getWindow().webContents.send('hellmc:updater-event', { ...updaterEvent, auto: state.auto })
+    }
+}
+
+/**
+ * Comprovació d'arrencada: si hi ha una versió nova es baixa i s'instal·la directament (la interfície ho mostra a pantalla completa),
+ * en comptes d'esperar que es tanqui el client: un tancament i una nova obertura ràpids cancel·laven la instal·lació en tancar.
+ * Mai en desenvolupament ni a macOS (sense signatura no es pot instal·lar sol).
+ */
+function checkAtStartup() {
+    state.auto = !isDev && process.platform !== 'darwin'
+    autoUpdater.checkForUpdates().catch(() => { state.auto = false /* ja reportat via l'esdeveniment 'error' */ })
 }
 /**
  * Canal de les versions de prova. electron-updater (GitHub) només troba una release si l'etiqueta és de la forma `vX.Y.Z-alpha.N` o
@@ -49,8 +72,9 @@ function configureAutoUpdater(allowPrerelease) {
         autoUpdater.allowDowngrade = false       // fixar el canal activa `allowDowngrade` per defecte: no es vol baixar mai de versió
     }
 
+    // Mai s'instal·la en tancar: s'instal·la en OBRIR (comprovació d'arrencada) o amb el botó d'actualitzar.
+    autoUpdater.autoInstallOnAppQuit = false
     if (isDev) {
-        autoUpdater.autoInstallOnAppQuit = false
         autoUpdater.updateConfigPath = path.join(ROOT, 'dev-app-update.yml')
     }
     // macOS sense signatura (Developer ID): Squirrel.Mac no instal·laria res. Només s'avisa que hi ha una
@@ -74,8 +98,12 @@ function configureAutoUpdater(allowPrerelease) {
     })
     autoUpdater.on('update-downloaded', (info) => {
         broadcastUpdaterEvent({ type: 'update-downloaded', info })
-        // Deliberadament NO es demana res aquí: `autoInstallOnAppQuit` ja instal·la en silenci
-        // (oneClick, cap assistent) el proper cop que l'app es tanqui del tot.
+        // Actualització d'arrencada i cap joc obert: s'instal·la ara (silenci, sense assistent, i el client es reobre sol).
+        if (state.auto && runningInstances.size === 0) {
+            setTimeout(() => autoUpdater.quitAndInstall(true, true), 1200)
+        } else {
+            state.auto = false
+        }
     })
     autoUpdater.on('error', (err) => {
         broadcastUpdaterEvent({ type: 'error', info: { message: err?.message ?? String(err) } })
@@ -100,6 +128,9 @@ ipcMain.handle('hellmc:updater-check', async () => {
 ipcMain.handle('hellmc:updater-install', () => {
     autoUpdater.quitAndInstall(true, true)
 })
+ipcMain.handle('hellmc:updater-state', () => ({ ...state }))
+// «Ometre» durant l'actualització d'arrencada: es continua amb el client; la versió baixada queda a punt per al botó d'actualitzar.
+ipcMain.handle('hellmc:updater-defer', () => { state.auto = false })
 // 07 §6 «Actualitzacions» → canal (estable/prerelease): `allowPrerelease` es desa a `config.json`
 // (`settings.launcher.allowPrerelease`, ja existent) i s'aplica a l'updater en arrencar i en canviar-lo.
 ipcMain.handle('hellmc:updater-get-prerelease', () => ConfigManager.getAllowPrerelease())
@@ -114,5 +145,6 @@ ipcMain.handle('hellmc:updater-set-prerelease', (_event, allow) => {
 })
 
 module.exports = {
+    checkAtStartup,
     configureAutoUpdater
 }

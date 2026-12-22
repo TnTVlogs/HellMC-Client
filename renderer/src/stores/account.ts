@@ -1,6 +1,7 @@
 import type { Account } from '../api'
 import { computed, signal } from '@preact/signals'
 import { hellmc } from '../api'
+import { revalidateSession, sessionInvalid } from './network'
 
 // 06 §6, store `account`: comptes desats + quin és l'actiu. Cap component hi escriu directament
 // — sempre a través de les accions d'aquest fitxer.
@@ -24,6 +25,11 @@ export async function loadAccounts(): Promise<void> {
     const result = await hellmc.auth.accounts()
     accounts.value = result.accounts
     selectedUuid.value = result.selectedUuid
+    // L'avís «sessió no vàlida» ve d'una comprovació feta en arrencar, que sense cap compte (primer inici) sempre dona «invàlid».
+    // En canviar els comptes (p. ex. just després d'iniciar sessió) s'esborra i, si el compte és de Microsoft, es torna a comprovar.
+    sessionInvalid.value = false
+    const selected = result.accounts.find((a) => a.uuid === result.selectedUuid)
+    if (selected?.type === 'microsoft') void revalidateSession()
   } finally {
     accountsLoaded.value = true
   }

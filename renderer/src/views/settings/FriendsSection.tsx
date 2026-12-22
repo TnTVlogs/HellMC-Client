@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks'
+import { Hint } from '../../components/Hint'
 import { Download, Pause, Trash2 } from 'lucide-preact'
 import { t } from '../../i18n'
 import { Button } from '../../components/Button'
@@ -45,7 +46,7 @@ export function FriendsSection() {
       {socialError.value != null && <Banner tone="warn">{socialError.value}</Banner>}
       <Card>
         <div class="set-row">
-          <div class="l"><b>{t('friends.dataTitle')}</b><span>{t('friends.dataHelp')}</span></div>
+          <div class="l"><b>{t('friends.dataTitle')}</b><Hint text={t('friends.dataHelp')} /></div>
         </div>
         <div class="set-row">
           <div class="l"><b>{t('friends.pause')}</b></div>

@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 
 test('arrenca fins a Inici amb el servidor principal', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Servidor E2E' })).toBeVisible()
-  await expect(page.getByRole('combobox', { name: 'Version' })).toContainText('E2E 1.20.1')
+  await expect(page.locator('.pc-pick')).toContainText('E2E 1.20.1')
 })
 
 test('Jugar envia launch.start i mostra el progrés amb ETA', async ({ page }) => {
@@ -28,13 +28,11 @@ test('Jugar envia launch.start i mostra el progrés amb ETA', async ({ page }) =
   await expect(page.getByRole('button', { name: /Cancel/ })).toBeVisible()
 })
 
-test('el selector propi es maneja amb teclat', async ({ page }) => {
-  const select = page.getByRole('combobox', { name: 'Version' })
-  await select.focus()
-  await select.press('ArrowDown')
-  await expect(page.getByRole('listbox')).toBeVisible()
-  await select.press('Escape')
-  await expect(page.getByRole('listbox')).toBeHidden()
+test('el selector de versió s\'obre a pantalla completa i es tanca amb Esc', async ({ page }) => {
+  await page.locator('.pc-pick').click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
 })
 
 test('el menú «⋯» copia l\'adreça i surt un toast', async ({ page, context }) => {

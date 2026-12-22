@@ -104,7 +104,7 @@ export function News() {
       {!loading.value && visible.length === 0 && <p class="muted">{t('news.empty')}</p>}
 
       {visible.length > 0 && (
-        <div class={`newsview${reading ? ' reading' : ''}`}>
+        <div class={`newsview enter${reading ? ' reading' : ''}`}>
           <VirtualList class="nlist" items={visible} rowHeight={ROW_HEIGHT} gap={2} getKey={(item) => item.id}
             renderItem={(item, _i, a11y) => (
               <div class="article-item" role="listitem" tabIndex={0} aria-current={selected?.id === item.id ? 'true' : undefined} {...a11y}

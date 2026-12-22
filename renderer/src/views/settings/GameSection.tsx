@@ -3,6 +3,7 @@ import { t } from '../../i18n'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { Toggle } from '../../components/Toggle'
+import { Hint } from '../../components/Hint'
 import { hellmc, type DataSharingRoot, type GameSettings } from '../../api'
 
 /**
@@ -42,7 +43,7 @@ function GeneralGameSection() {
   return (
     <Card>
       <div class="set-row">
-        <div class="l"><b>{t('settings.game.resolution')}</b><span>{t('ui.descResolution')}</span></div>
+        <div class="l"><b>{t('settings.game.resolution')}</b><Hint text={t('ui.descResolution')} /></div>
         <input class="field sm" type="number" min={320} max={16384} style={{ width: 84 }} aria-label={t('settings.game.width')} value={width}
           onInput={(e) => setWidth((e.target as HTMLInputElement).value)} onBlur={() => void patch({ resWidth: Number.parseInt(width, 10) })} />
         <span class="faint">×</span>
@@ -50,23 +51,21 @@ function GeneralGameSection() {
           onInput={(e) => setHeight((e.target as HTMLInputElement).value)} onBlur={() => void patch({ resHeight: Number.parseInt(height, 10) })} />
       </div>
       <div class="set-row">
-        <div class="l"><b>{t('settings.game.fullscreen')}</b><span>{t('ui.descFullscreen')}</span></div>
+        <div class="l"><b>{t('settings.game.fullscreen')}</b><Hint text={t('ui.descFullscreen')} /></div>
         <Toggle checked={settings.fullscreen} onChange={(v) => void patch({ fullscreen: v })} label={t('settings.game.fullscreen')} />
       </div>
       <div class="set-row">
-        <div class="l"><b>{t('settings.game.autoConnect')}</b><span>{t('ui.descAutoConnect')}</span></div>
+        <div class="l"><b>{t('settings.game.autoConnect')}</b><Hint text={t('ui.descAutoConnect')} /></div>
         <Toggle checked={settings.autoConnect} onChange={(v) => void patch({ autoConnect: v })} label={t('settings.game.autoConnect')} />
       </div>
       <div class="set-row">
-        <div class="l"><b>{t('settings.game.launchDetached')}</b><span>{t('ui.descDetached')}</span></div>
+        <div class="l"><b>{t('settings.game.launchDetached')}</b><Hint text={t('ui.descDetached')} /></div>
         <Toggle checked={settings.launchDetached} onChange={(v) => void patch({ launchDetached: v })} label={t('settings.game.launchDetached')} />
       </div>
       <div class="set-row">
         <div class="l">
-          <b>{t('settings.game.dataDirectory')}</b>
+          <b>{t('settings.game.dataDirectory')}</b><Hint text={`${t('settings.game.dataDirectoryRestartHint')} ${t('settings.game.dataDirectoryNote')}`} />
           <span class="num" style={{ wordBreak: 'break-all' }}>{settings.dataDirectory}</span>
-          <span style={{ display: 'block', color: 'var(--text-faint)' }}>{t('settings.game.dataDirectoryRestartHint')}</span>
-          <span style={{ display: 'block', color: 'var(--text-faint)' }}>{t('settings.game.dataDirectoryNote')}</span>
           {settings.pendingDataDirectory != null && (
             <span class="num" style={{ display: 'block', wordBreak: 'break-all', color: 'var(--warning)' }}>
               {t('settings.game.dataDirectoryPending', { path: settings.pendingDataDirectory })}
@@ -100,8 +99,7 @@ function SharedDataRootSection() {
     <Card>
       <div class="set-row">
         <div class="l">
-          <b>{t('settings.game.sharedDataRoot')}</b>
-          <span>{t('settings.game.sharedDataRootHelp')}</span>
+          <b>{t('settings.game.sharedDataRoot')}</b><Hint text={t('settings.game.sharedDataRootHelp')} />
           {root != null && <span class="num" style={{ display: 'block', wordBreak: 'break-all', color: 'var(--text-faint)' }}>{root.path}</span>}
         </div>
         <div class="seg">
